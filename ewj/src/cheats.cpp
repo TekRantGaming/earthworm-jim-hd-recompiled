@@ -1,4 +1,4 @@
-// Cheats (issue #1), set on the launcher's Cheats page.
+// Cheats (issue #1), set in the launcher's Cheats section (settings ewj.cheat_*).
 //
 // Jim is the actor whose main vtable is 0x82425D00 (wormcfg01). Every actor's
 // health goes through Actor::SetHP (sub_82854E00; health at +0x254, maximum at
@@ -18,16 +18,11 @@
 #include <cstdint>
 #include <cstring>
 
-#include <rex/cvar.h>
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include <rex/logging/logger.h>
+#include <rex/ppc/hook.h>
+#include <rex/ppc/recompiled_code.h>
 
-REXCVAR_DEFINE_BOOL(ewj_cheat_health, false, "EWJ/Cheats", "Infinite health");
-REXCVAR_DEFINE_BOOL(ewj_cheat_lives, false, "EWJ/Cheats", "Infinite lives");
-REXCVAR_DEFINE_BOOL(ewj_cheat_ammo, false, "EWJ/Cheats", "Infinite plasma ammo");
-REXCVAR_DEFINE_BOOL(ewj_cheat_rapid_fire, false, "EWJ/Cheats", "Rapid fire");
-REXCVAR_DEFINE_BOOL(ewj_cheat_high_jump, false, "EWJ/Cheats", "High jump");
-REXCVAR_DEFINE_BOOL(ewj_cheat_fast_run, false, "EWJ/Cheats", "Fast run");
+#include "settings.h"
 
 namespace {
 
@@ -106,7 +101,7 @@ Tunable g_runs[] = {
 // (respawning and health pickups still set it).
 REX_EXTERN(__imp__sub_82854E00);
 REX_HOOK_RAW(sub_82854E00) {
-  if (REXCVAR_GET(ewj_cheat_health) && IsJim(base, ctx.r3.u32)) {
+  if (ewj::Settings().cheat_health.Get() && IsJim(base, ctx.r3.u32)) {
     const int32_t hp = int32_t(Load32(base, ctx.r3.u32 + kHp));
     if (hp > 0 && ctx.r4.s32 < hp) ctx.r4.u64 = uint32_t(hp);
   }
@@ -125,13 +120,13 @@ REX_HOOK_RAW(sub_82A4F648) {
     REXLOG_INFO("EWJ: Jim spawned: {} lives, {} ammo, health {}/{}; cheats: health {} lives {} ammo {} rapid fire {} "
                 "high jump {} fast run {}",
                 int32_t(Load32(base, self + kLives)), int32_t(Load32(base, self + kAmmo)),
-                int32_t(Load32(base, self + kHp)), int32_t(Load32(base, self + 0x284)), REXCVAR_GET(ewj_cheat_health),
-                REXCVAR_GET(ewj_cheat_lives), REXCVAR_GET(ewj_cheat_ammo), REXCVAR_GET(ewj_cheat_rapid_fire),
-                REXCVAR_GET(ewj_cheat_high_jump), REXCVAR_GET(ewj_cheat_fast_run));
+                int32_t(Load32(base, self + kHp)), int32_t(Load32(base, self + 0x284)), ewj::Settings().cheat_health.Get(),
+                ewj::Settings().cheat_lives.Get(), ewj::Settings().cheat_ammo.Get(), ewj::Settings().cheat_rapid_fire.Get(),
+                ewj::Settings().cheat_high_jump.Get(), ewj::Settings().cheat_fast_run.Get());
   }
-  g_lives.Apply(base, self, kLives, REXCVAR_GET(ewj_cheat_lives));
-  g_ammo.Apply(base, self, kAmmo, REXCVAR_GET(ewj_cheat_ammo));
-  g_shoot_interval.Apply(base, REXCVAR_GET(ewj_cheat_rapid_fire));
-  for (auto& t : g_jumps) t.Apply(base, REXCVAR_GET(ewj_cheat_high_jump));
-  for (auto& t : g_runs) t.Apply(base, REXCVAR_GET(ewj_cheat_fast_run));
+  g_lives.Apply(base, self, kLives, ewj::Settings().cheat_lives.Get());
+  g_ammo.Apply(base, self, kAmmo, ewj::Settings().cheat_ammo.Get());
+  g_shoot_interval.Apply(base, ewj::Settings().cheat_rapid_fire.Get());
+  for (auto& t : g_jumps) t.Apply(base, ewj::Settings().cheat_high_jump.Get());
+  for (auto& t : g_runs) t.Apply(base, ewj::Settings().cheat_fast_run.Get());
 }

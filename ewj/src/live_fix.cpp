@@ -27,8 +27,9 @@
 #include <mutex>
 #include <vector>
 
-#include <rex/hook.h>
-#include <rex/logging.h>
+#include <rex/logging/logger.h>
+#include <rex/ppc/hook.h>
+#include <rex/ppc/recompiled_code.h>
 
 namespace {
 

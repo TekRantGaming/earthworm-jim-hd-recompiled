@@ -3,7 +3,8 @@
 # ReXGlue turns a call to setjmp_address / longjmp_address (overrides.toml)
 # into an inline ppc_setjmp / ppc_longjmp, which has to happen in the caller's
 # own frame. This game never calls them directly: every call goes through one
-# of two long-branch veneers each, so the generator emitted plain calls and the
+# of two long-branch veneers each (lis/addi/mtctr/bctr; SDK v0.12 only sees
+# through one-instruction b thunks), so the generator emits plain calls and the
 # guest longjmp in libjpeg's error handler restored guest registers without
 # unwinding the host stack (crash: read of guest 0x1A4).
 #
@@ -34,6 +35,9 @@ foreach(_file IN LISTS _sources)
       continue()
     endif()
     if(_veneer IN_LIST _longjmp)
+      # SDK v0.12 writes a call in tail position as "REX_MUSTTAIL return sub_X(ctx, base);".
+      string(REGEX REPLACE "\n(\t+)REX_MUSTTAIL return sub_${_veneer}\\(ctx, base\\);"
+             "\n\\1ppc_longjmp(ctx.r3.u32, ctx.r4.s32);  // ewj: longjmp via veneer ${_veneer}" _text "${_text}")
       string(REGEX REPLACE "\n(\t+)sub_${_veneer}\\(ctx, base\\);"
              "\n\\1ppc_longjmp(ctx.r3.u32, ctx.r4.s32);  // ewj: longjmp via veneer ${_veneer}" _text "${_text}")
     else()

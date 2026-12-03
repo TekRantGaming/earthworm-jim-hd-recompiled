@@ -1,77 +1,68 @@
-﻿# earthworm_jim_hd - ReXGlue Recompiled Project
-#
-# SDK boilerplate lives in generated/rexglue.cmake.
+# Earthworm Jim HD: the game, recompiled from the Xbox Live Arcade executable by
+# the ReXGlue SDK v0.12. The launcher is a separate project (../launcher) that
+# installs the player's files and starts this program.
 
 cmake_minimum_required(VERSION 3.25)
-project(earthworm_jim_hd VERSION 0.9.6 LANGUAGES C CXX)
+project(earthworm_jim_hd VERSION 2.0.0 LANGUAGES CXX)
 
 set(CMAKE_CXX_STANDARD 23)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
-include(generated/rexglue.cmake)
+find_package(rexglue 0.12.0 REQUIRED CONFIG)
+rexglue_project(earthworm_jim_hd OUTPUT_DIR generated/default)
 
-# setjmp/longjmp are only called through veneers, so every codegen run must be
-# followed by tools/patch_setjmp.cmake (NOTES.md). setup.ps1 runs it; this makes
-# the codegen step inside the build run it too, on every platform, so a
-# regenerate during a build can never drop the fix. The patch is idempotent.
+# setjmp/longjmp are only called through long-branch veneers, which codegen does
+# not see through: tools/patch_setjmp.cmake rewrites those calls after every
+# codegen (NOTES.md). setup.ps1 runs it; this runs it in the build's codegen step
+# too, so a regenerate during a build never drops the fix. It is idempotent.
 add_custom_command(
     OUTPUT "${CMAKE_CURRENT_SOURCE_DIR}/generated/default/codegen.build.stamp"
     APPEND
     COMMAND ${CMAKE_COMMAND} "-DGENERATED=${CMAKE_CURRENT_SOURCE_DIR}/generated/default"
             -P "${CMAKE_CURRENT_SOURCE_DIR}/../tools/patch_setjmp.cmake")
 
-# TRG Launcher (third_party/trg-launcher, a submodule). It draws inside the
-# runtime's own Dear ImGui frame, so it must use the ImGui compiled into
-# rexruntime (one ImGui context), never a downloaded copy.
-add_library(ewj_imgui INTERFACE)
-target_link_libraries(ewj_imgui INTERFACE rex::runtime)
-set(TRG_LAUNCHER_IMGUI_TARGET ewj_imgui CACHE STRING "" FORCE)
-set(TRG_LAUNCHER_STANDALONE OFF CACHE BOOL "" FORCE)
-set(TRG_LAUNCHER_BUILD_DEMO OFF CACHE BOOL "" FORCE)
-set(TRG_LAUNCHER_FETCH_DEPS OFF CACHE BOOL "" FORCE)
-add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../third_party/trg-launcher trg-launcher)
-# The launcher library is written for C++17 (in C++20 and later, u8string() is
-# a different type, which breaks its Linux code paths); this project's C++23
-# default would otherwise apply to it too.
-set_target_properties(trg_launcher PROPERTIES CXX_STANDARD 17)
-
-# Sources
-set(EARTHWORMJIMHD_SOURCES
-    src/main.cpp
-    src/abi_helpers.cpp
-    src/profile_fix.cpp
-    src/live_fix.cpp
-    src/cheats.cpp
-    src/updater.cpp
-    src/fpe_guard.cpp
-    src/frame_stats.cpp
-    src/sampler.cpp
+# Hooks and host code. OBJECT, never STATIC: an archive drops the strong hook
+# symbols because the generated code already defines the weak ones.
+set(EWJ_HOST_SOURCES
     src/settings.cpp
-    src/input_remap.cpp
-    src/launcher.cpp
-    src/platform.cpp
-    src/stfs.cpp
-    src/art.cpp
-    src/overlay.cpp
-    src/toast.cpp
+    src/paths.cpp
+    src/hooks_input.cpp
+    src/hooks_frame.cpp
+    src/launcher_link.cpp
+    src/shader_prepare.cpp
+    src/achievement_chime.cpp
+    src/hotkeys.cpp
+    src/cheats.cpp
+    src/live_fix.cpp
+    src/profile_fix.cpp
 )
-
-# Developer-only tracing hooks (never in release builds): -DEWJ_DEV_TOOLS=ON.
-option(EWJ_DEV_TOOLS "Build developer tracing hooks" OFF)
-if(EWJ_DEV_TOOLS)
-    list(APPEND EARTHWORMJIMHD_SOURCES src/dev_trace.cpp)
+add_library(earthworm_jim_hd_common OBJECT ${EWJ_HOST_SOURCES})
+rexglue_setup_host_library(earthworm_jim_hd_common)
+# SDL3 is the SDK's own (SDL3.dll / libSDL3.so ship with it): the achievement chime's sound on Linux, and hiding the
+# window of the shader warm-up (shader_prepare.cpp).
+if(TARGET SDL3::SDL3-shared)
+  target_link_libraries(earthworm_jim_hd_common PRIVATE SDL3::SDL3-shared)
+elseif(TARGET SDL3::SDL3)
+  target_link_libraries(earthworm_jim_hd_common PRIVATE SDL3::SDL3)
+else()
+  message(FATAL_ERROR "The SDK's SDL3 target is missing")
 endif()
+target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_VERSION="${PROJECT_VERSION}"
+  EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (EWJ_DEV_INPUT, EWJ_DUMP_IMAGE) in test builds only
 
 if(WIN32)
-    add_executable(earthworm_jim_hd WIN32 ${EARTHWORMJIMHD_SOURCES})
+  add_executable(earthworm_jim_hd WIN32 src/main.cpp src/game.rc)
 else()
-    add_executable(earthworm_jim_hd ${EARTHWORMJIMHD_SOURCES})
+  add_executable(earthworm_jim_hd src/main.cpp)
+  # Libraries shipped beside the program (AppImage, tarball, RecompLauncher's unpacked folder).
+  set_target_properties(earthworm_jim_hd PROPERTIES BUILD_RPATH "$ORIGIN;$ORIGIN/lib" INSTALL_RPATH "$ORIGIN;$ORIGIN/lib")
 endif()
-
-rexglue_setup_target(earthworm_jim_hd GPU_PLUGINS xenos)
-target_link_libraries(earthworm_jim_hd PRIVATE trg::launcher)
-# The launcher's updater compares this with the latest GitHub release tag.
-target_compile_definitions(earthworm_jim_hd PRIVATE EWJ_VERSION="${PROJECT_VERSION}")
-if(EWJ_DEV_TOOLS)
-    target_compile_definitions(earthworm_jim_hd PRIVATE EWJ_DEV_TOOLS)
+# earthworm_jim_hd_game: the launcher is earthworm_jim_hd (launcher/CMakeLists.txt), the name players start.
+set_target_properties(earthworm_jim_hd PROPERTIES OUTPUT_NAME earthworm_jim_hd_game)
+rexglue_setup_target(earthworm_jim_hd)
+target_link_libraries(earthworm_jim_hd PRIVATE earthworm_jim_hd_common)
+target_compile_definitions(earthworm_jim_hd PRIVATE EWJ_VERSION="${PROJECT_VERSION}" EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)
+string(REPLACE "." "," _ewj_commas "${PROJECT_VERSION}")
+if(WIN32)
+  set_source_files_properties(src/game.rc PROPERTIES COMPILE_DEFINITIONS "EWJ_VERSION_COMMAS=${_ewj_commas},0")
 endif()

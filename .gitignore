@@ -25,3 +25,7 @@
 
 # Analysis tool build output
 /tools/dump_image/build/
+
+# v2: launcher build output
+/launcher/build/
+/launcher/build-*/

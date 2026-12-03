@@ -1,4 +1,4 @@
-# Manual analysis fixes for Earthworm Jim HD (default.xex, title 584109E2)
+# Manual analysis fixes for Earthworm Jim HD (default.xex 1.0.0.11, title 584109E2), ReXGlue v0.12.0.
 
 # CRT setjmp/longjmp, so the recompiler emits real non-local jumps for them.
 # libjpeg's error handler leaves through longjmp: without these, a failed JPEG
@@ -7,27 +7,26 @@
 setjmp_address = 0x83259AE0
 longjmp_address = 0x832596B0
 
+# v0.12 finds the second copy of the register save/restore helpers
+# (0x83250E20..) as millicode by itself: v0.10 needed 18 entries here.
 [functions]
-# The image holds a second copy of the compiler's register save/restore helpers
-# (0x83250E20.., 0x83254CA0..); ReXGlue only registers the first copy (0x829A8xxx).
-# Code tail-calls every __restgprlr_N of the second copy (b __restgprlr_28 at
-# 0x836FEFCC). Config functions may not overlap, so each entry is a 4-byte
-# function that falls through to the next; the last runs to the blr.
-0x83250E70 = { size = 4, name = "__restgprlr_14_b" }
-0x83250E74 = { size = 4, name = "__restgprlr_15_b" }
-0x83250E78 = { size = 4, name = "__restgprlr_16_b" }
-0x83250E7C = { size = 4, name = "__restgprlr_17_b" }
-0x83250E80 = { size = 4, name = "__restgprlr_18_b" }
-0x83250E84 = { size = 4, name = "__restgprlr_19_b" }
-0x83250E88 = { size = 4, name = "__restgprlr_20_b" }
-0x83250E8C = { size = 4, name = "__restgprlr_21_b" }
-0x83250E90 = { size = 4, name = "__restgprlr_22_b" }
-0x83250E94 = { size = 4, name = "__restgprlr_23_b" }
-0x83250E98 = { size = 4, name = "__restgprlr_24_b" }
-0x83250E9C = { size = 4, name = "__restgprlr_25_b" }
-0x83250EA0 = { size = 4, name = "__restgprlr_26_b" }
-0x83250EA4 = { size = 4, name = "__restgprlr_27_b" }
-0x83250EA8 = { size = 4, name = "__restgprlr_28_b" }
-0x83250EAC = { size = 4, name = "__restgprlr_29_b" }
-0x83250EB0 = { size = 4, name = "__restgprlr_30_b" }
-0x83250EB4 = { end = 0x83250EC4, name = "__restgprlr_31_b" }
+# The stack probe at 0x83257A60 has two entries: +0 negates r3 into r12, +4
+# (0x83257A64) starts from r12. Code far from it reaches +4 through a long-branch
+# veneer (lis/addi/mtctr/bctr), which codegen does not follow, so declare both:
+# a 4-byte function that falls through into the second.
+0x83257A60 = { size = 4 }
+0x83257A64 = { end = 0x83257A88 }
+
+# Entry points v0.12's analysis keeps inside a bigger function but that other code
+# reaches only through a pointer (v0.10's thunk and tail-call lists had them):
+# this-adjusting thunks (addi r3,r3,N; b target) at the end of their functions,
+0x82DC1650 = { size = 0x10 }
+0x82DC1660 = { size = 8 }
+0x83255948 = { size = 0x38 }
+0x83255980 = { size = 8 }
+# and the memcpy at 0x83251388, entered at 0x832513DC (the 0 to 3 trailing bytes)
+# by another copy routine. Split where its branches cross: word loop, trailing
+# bytes, and the unaligned word loop, which branches back to the trailing bytes.
+0x83251388 = { end = 0x832513DC }
+0x832513DC = { end = 0x83251400 }
+0x83251400 = { end = 0x83251430 }
