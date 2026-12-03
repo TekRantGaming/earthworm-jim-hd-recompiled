@@ -1,4 +1,4 @@
-<#
+﻿<#
   Earthworm Jim HD builder.
 
   Builds the PC port on this computer from your own Earthworm Jim HD Xbox Live
@@ -7,7 +7,7 @@
 
   Steps: check build tools (offer to install them), pick your package,
   download the ReXGlue SDK, translate the game code, compile, and put the
-  finished game in the EarthwormJimHD folder.
+  launcher and the game in the EarthwormJimHD folder, ready for Set up.
 #>
 param(
     [string]$Package,                          # skip the file picker
@@ -98,19 +98,29 @@ if ($LASTEXITCODE -and $LASTEXITCODE -ne 0) { Fail "Setup failed (see above)." }
 
 # -------------------------------------------------------------- 4. compile ---
 Step 4 "Compiling (the long part)"
-cmd /c "`"$root\ewj\build.bat`" ewj-release"
-if ($LASTEXITCODE -ne 0) { Fail "Compiling failed (see above)." }
+# The compilers write warnings to stderr; in Windows PowerShell 5.1 that would trip 'Stop', so judge by exit code.
+$ErrorActionPreference = 'Continue'
+cmd /c "`"$root\ewj\build.bat`" ewj-release 2>&1"
+$gameExit = $LASTEXITCODE
+if ($gameExit -eq 0) { cmd /c "`"$root\launcher\build.bat`" Release 2>&1" }
+$launcherExit = $LASTEXITCODE
+$ErrorActionPreference = 'Stop'
+if ($gameExit -ne 0) { Fail "Compiling the game failed (see above)." }
+if ($launcherExit -ne 0) { Fail "Compiling the launcher failed (see above)." }
 
 # ---------------------------------------------------------------- 5. stage ---
-Step 5 "Putting the game together"
+# The same layout as the release zip (tools\make_release.ps1): the launcher on top, the game program in
+# games\earthworm_jim_hd. The launcher's Set up then installs the game's files from your package and builds the
+# shaders, as it does for a downloaded copy.
+Step 5 "Putting the port together"
 $bin = "$root\ewj\out\build\ewj-release"
-New-Item -ItemType Directory -Force $OutDir | Out-Null
-Copy-Item "$bin\*.exe", "$bin\*.dll" $OutDir -Force
-# Move (not copy) the game files so they aren't stored twice. ewj\assets is a
-# junction to game\; drop it (rmdir removes the link, not the files).
-if (Test-Path "$OutDir\game") { Move-Item "$OutDir\game" "$OutDir\game.old" -Force }
-cmd /c "rmdir `"$root\ewj\assets`"" 2>$null
-Move-Item "$root\game" "$OutDir\game"
+$gameDir = "$OutDir\games\earthworm_jim_hd"
+New-Item -ItemType Directory -Force $gameDir | Out-Null
+Copy-Item "$bin\*.exe", "$bin\*.dll" $gameDir -Force
+Copy-Item "$root\launcher\build\earthworm_jim_hd.exe" $OutDir -Force
+$vs = Find-VS
+$crt = Get-ChildItem "$vs\VC\Redist\MSVC\*\x64\Microsoft.VC143.CRT" -Directory -ErrorAction SilentlyContinue | Sort-Object FullName | Select-Object -Last 1
+if ($crt) { foreach ($d in $OutDir, $gameDir) { Copy-Item "$($crt.FullName)\*.dll" $d -Force } }
 $exe = "$OutDir\earthworm_jim_hd.exe"
 Say "  Done: $exe" 'Green'
 
@@ -121,5 +131,5 @@ if (-not $NoShortcut -and (Ask "  Add a desktop shortcut?")) {
     Say "  Shortcut added." 'Green'
 }
 Say ""
-Say "  All done. Hold Shift while starting the game to open the launcher at any time." 'Green'
-if (-not $NoLaunch -and (Ask "  Start Earthworm Jim HD now?")) { Start-Process $exe -WorkingDirectory $OutDir }
+Say "  All done. Start the launcher and press Set up: pick the same package to install the game's files." 'Green'
+if (-not $NoLaunch -and (Ask "  Start the launcher now?")) { Start-Process $exe -WorkingDirectory $OutDir }
