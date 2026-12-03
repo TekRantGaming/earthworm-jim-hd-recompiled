@@ -32,11 +32,11 @@ You can also download v2.0 fresh: unzip it to a new folder and run **Set up**.
 <!-- Filled in after the scans: the result, and the links for earthworm_jim_hd.exe and the Windows zip. -->
 
 Clean scans for this release:
-- earthworm_jim_hd.exe: [VirusTotal](https://www.virustotal.com/gui/file/LAUNCHER_SHA256?nocache=1), [Kaspersky OpenTIP](https://opentip.kaspersky.com/LAUNCHER_SHA256_UPPER/?tab=upload)
-- EarthwormJimHD-v2.0.0-windows-x64.zip: [VirusTotal](https://www.virustotal.com/gui/file/ZIP_SHA256?nocache=1)
+- earthworm_jim_hd.exe: [VirusTotal](https://www.virustotal.com/gui/file/514188319aa14253c11bf0ec68d5fdb99db5736bf7d8cc66bf1c8ead52c95311?nocache=1), [Kaspersky OpenTIP](https://opentip.kaspersky.com/514188319AA14253C11BF0EC68D5FDB99DB5736BF7D8CC66BF1C8EAD52C95311/?tab=upload)
+- EarthwormJimHD-v2.0.0-windows-x64.zip: [VirusTotal](https://www.virustotal.com/gui/file/e1fc77ac4c26deb90e820f306e81e9e6001cdb79b5c9545a9c806a1a8655756e?nocache=1)
 
 ### SHA-256
-- `EarthwormJimHD-v2.0.0-windows-x64.zip`: `5ff9cba2ba30ffafd674a5bd7bd4a9d69664314b0eeb59fdb0072c8d51dd1e2b`
+- `EarthwormJimHD-v2.0.0-windows-x64.zip`: `e1fc77ac4c26deb90e820f306e81e9e6001cdb79b5c9545a9c806a1a8655756e`
 - `EarthwormJimHD-v2.0.0-linux-x86_64.AppImage`: `d6b04d980054564f19c88e399f8287af3fe34a4a66f061b2c93334527196120d`
 - `EarthwormJimHD-v2.0.0-linux-x86_64.tar.xz`: `1b872c85f1545fb6cf597119fa717aaa0b40db66b7f3bcbc0c1eb8372516363d`
 

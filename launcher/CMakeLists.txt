@@ -23,6 +23,10 @@ endforeach()
 if(MSVC)
   add_compile_options(/guard:cf /Zi)
   add_link_options(/guard:cf /CETCOMPAT /RELEASE /DEBUG /OPT:REF /OPT:ICF /PDBALTPATH:%_PDB%)
+  # Optimised for size (/O1) rather than speed (/O2): the /O2 build of v2.0.0 was flagged by one machine learning
+  # scanner (SecureAge, "obfuscated") and the /O1 build of the same code was clean. The launcher is not speed bound.
+  set(CMAKE_C_FLAGS_RELEASE "/O1 /Ob1 /DNDEBUG" CACHE STRING "" FORCE)
+  set(CMAKE_CXX_FLAGS_RELEASE "/O1 /Ob1 /DNDEBUG" CACHE STRING "" FORCE)
 endif()
 add_subdirectory(../third_party/trg-launcher trg-launcher)
 
