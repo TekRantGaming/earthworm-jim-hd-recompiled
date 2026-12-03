@@ -1,0 +1,401 @@
+{
+  "$schema": "https://recomplauncher.com/schema/recomplauncher.json",
+  "format": 1,
+  "repo": "TekRantGaming/earthworm-jim-hd-recompiled",
+  "inputs": [
+    {
+      "id": "game",
+      "label": "Your Earthworm Jim HD package from Xbox Live Arcade.",
+      "help": "On your console's drive: Content/0000000000000000/584109E2/000D0000. Pick the file inside that folder.",
+      "formats": [
+        {
+          "type": "file"
+        }
+      ],
+      "check": {
+        "ids": [
+          "584109E2"
+        ]
+      },
+      "sha256": "acdf9783649d007ddd21b451c3d6bfedc2c372936e9aa7add0effe3003988ec6"
+    }
+  ],
+  "prepare": {
+    "program": [
+      "earthworm_jim_hd.exe",
+      "EarthwormJimHD-x86_64.AppImage"
+    ],
+    "args": [
+      "--prepare",
+      "--game={input:game}"
+    ],
+    "label": "Your game, then the shaders for your graphics card",
+    "done": [
+      "{data}/earthworm_jim_hd_recompiled.prepared"
+    ],
+    "keeps_copy": true
+  },
+  "start": {
+    "program": [
+      "earthworm_jim_hd.exe",
+      "EarthwormJimHD-x86_64.AppImage"
+    ],
+    "args": [
+      "--play"
+    ]
+  },
+  "saves": [
+    "{data}/games/earthworm_jim_hd/user",
+    "{data}/games/earthworm_jim_hd/earthworm_jim_hd.toml"
+  ],
+  "config": [
+    {
+      "id": "main",
+      "format": "toml",
+      "file": [
+        {
+          "path": "{data}/games/earthworm_jim_hd/earthworm_jim_hd.toml"
+        }
+      ]
+    }
+  ],
+  "settings": [
+    {
+      "id": "window",
+      "label": "Window",
+      "help": "Fullscreen fills your screen. Windowed opens the game in a window.",
+      "choices": [
+        {
+          "label": "Fullscreen",
+          "set": {
+            "fullscreen": "true"
+          }
+        },
+        {
+          "label": "Windowed",
+          "set": {
+            "fullscreen": "false"
+          }
+        }
+      ],
+      "defaults": {
+        "fullscreen": "false"
+      }
+    },
+    {
+      "id": "resolution",
+      "label": "Resolution",
+      "help": "What the game draws at. 720p is the console's own; 1440p is sharp on a 1080p screen; 4K needs a fast graphics card.",
+      "choices": [
+        {
+          "label": "720p",
+          "set": {
+            "resolution_scale": "1"
+          }
+        },
+        {
+          "label": "1440p",
+          "set": {
+            "resolution_scale": "2"
+          }
+        },
+        {
+          "label": "4K",
+          "set": {
+            "resolution_scale": "3"
+          }
+        }
+      ],
+      "defaults": {
+        "resolution_scale": "1"
+      }
+    },
+    {
+      "id": "frame_rate",
+      "label": "Frame rate",
+      "help": "The game keeps the same speed at any frame rate.",
+      "choices": [
+        {
+          "label": "30",
+          "set": {
+            "ewj_frame_rate": "30"
+          }
+        },
+        {
+          "label": "60",
+          "set": {
+            "ewj_frame_rate": "60"
+          }
+        },
+        {
+          "label": "120",
+          "set": {
+            "ewj_frame_rate": "120"
+          }
+        },
+        {
+          "label": "144",
+          "set": {
+            "ewj_frame_rate": "144"
+          }
+        },
+        {
+          "label": "No limit",
+          "set": {
+            "ewj_frame_rate": "0"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_frame_rate": "60"
+      }
+    },
+    {
+      "id": "vsync",
+      "label": "VSync",
+      "help": "Waits for your screen's refresh, so the picture never tears.",
+      "choices": [
+        {
+          "label": "On",
+          "set": {
+            "d3d12_allow_variable_refresh_rate_and_tearing": "false",
+            "vulkan_allow_present_mode_immediate": "false"
+          }
+        },
+        {
+          "label": "Off",
+          "set": {
+            "d3d12_allow_variable_refresh_rate_and_tearing": "true",
+            "vulkan_allow_present_mode_immediate": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "d3d12_allow_variable_refresh_rate_and_tearing": "true",
+        "vulkan_allow_present_mode_immediate": "true"
+      }
+    },
+    {
+      "id": "vibration",
+      "label": "Vibration",
+      "group": "Controls",
+      "help": "How strongly your controller rumbles.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_vibration": "0"
+          }
+        },
+        {
+          "label": "Half",
+          "set": {
+            "ewj_vibration": "50"
+          }
+        },
+        {
+          "label": "Full",
+          "set": {
+            "ewj_vibration": "100"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_vibration": "100"
+      }
+    },
+    {
+      "id": "cheat_health",
+      "label": "Infinite health",
+      "group": "Cheats",
+      "help": "Hits no longer drain Jim's health. Pits still count.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_cheat_health": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ewj_cheat_health": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_cheat_health": "false"
+      }
+    },
+    {
+      "id": "cheat_lives",
+      "label": "Infinite lives",
+      "group": "Cheats",
+      "help": "Jim keeps his lives when he dies, so it is never Game Over.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_cheat_lives": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ewj_cheat_lives": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_cheat_lives": "false"
+      }
+    },
+    {
+      "id": "cheat_ammo",
+      "label": "Infinite ammo",
+      "group": "Cheats",
+      "help": "The plasma gun never runs low.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_cheat_ammo": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ewj_cheat_ammo": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_cheat_ammo": "false"
+      }
+    },
+    {
+      "id": "cheat_rapid_fire",
+      "label": "Rapid fire",
+      "group": "Cheats",
+      "help": "The plasma gun fires three times as fast.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_cheat_rapid_fire": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ewj_cheat_rapid_fire": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_cheat_rapid_fire": "false"
+      }
+    },
+    {
+      "id": "cheat_high_jump",
+      "label": "High jump",
+      "group": "Cheats",
+      "help": "Jim jumps higher.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_cheat_high_jump": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ewj_cheat_high_jump": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_cheat_high_jump": "false"
+      }
+    },
+    {
+      "id": "cheat_fast_run",
+      "label": "Fast run",
+      "group": "Cheats",
+      "help": "Jim runs half as fast again.",
+      "choices": [
+        {
+          "label": "Off",
+          "set": {
+            "ewj_cheat_fast_run": "false"
+          }
+        },
+        {
+          "label": "On",
+          "set": {
+            "ewj_cheat_fast_run": "true"
+          }
+        }
+      ],
+      "defaults": {
+        "ewj_cheat_fast_run": "false"
+      }
+    }
+  ],
+  "folders": {
+    "game": [
+      {
+        "path": "{data}/games/earthworm_jim_hd/game"
+      }
+    ],
+    "saves": [
+      {
+        "path": "{data}/games/earthworm_jim_hd/user"
+      }
+    ],
+    "logs": [
+      {
+        "path": "{data}/games/earthworm_jim_hd/logs"
+      }
+    ],
+    "cache": [
+      {
+        "path": "{data}/games/earthworm_jim_hd/cache"
+      }
+    ]
+  },
+  "actions": [
+    {
+      "id": "saves",
+      "label": "Saves",
+      "help": "Your game progress and your achievements.",
+      "open": "saves"
+    },
+    {
+      "id": "logs",
+      "label": "Logs",
+      "help": "The game's logs, for bug reports.",
+      "open": "logs"
+    },
+    {
+      "id": "shaders",
+      "label": "Shader cache",
+      "help": "Shaders the game has built. Clearing only helps if graphics look wrong after an update.",
+      "clear": "cache/shaders"
+    }
+  ],
+  "exit_codes": {
+    "4": "The game's files are missing. Set it up again on the game's page.",
+    "5": "The game could not be started. Install it again from the game's page.",
+    "6": "This is a different version of Earthworm Jim HD. The port needs the Xbox Live Arcade release, version 1.0.0.11."
+  },
+  "system": {
+    "windows": {
+      "version": "10"
+    },
+    "linux": {
+      "glibc": "2.38"
+    }
+  }
+}

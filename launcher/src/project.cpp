@@ -256,6 +256,8 @@ trg::launcher3::ProjectConfig EarthwormJimHD() {
       "about 450 MB"};
 
   // No title update and no DLC exist for the game.
+  // The game opens windowed until the player picks fullscreen (ewj/src/settings.cpp, as v0.9.x did).
+  game.fullscreen_default = false;
   game.prepares_shaders = true;
   // Built on the player's PC (nothing of the game ships): the game plays a short walk through its menus and into the
   // first level with a throwaway save folder in a small window, then writes a manifest the launcher checks before
