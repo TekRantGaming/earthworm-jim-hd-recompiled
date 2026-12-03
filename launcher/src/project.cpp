@@ -30,6 +30,7 @@ namespace {
 
 using trg::launcher3::ExtraSection;
 using trg::launcher3::ExtraToggle;
+using trg::launcher3::ExtraChoice;
 using trg::launcher3::GameInfo;
 using trg::launcher3::InstallSource;
 using trg::launcher3::OtherProject;
@@ -266,8 +267,24 @@ trg::launcher3::ProjectConfig EarthwormJimHD() {
   game.shader_args = {"--app.user_root={dir}/cache/shader-warmup", "--ui.fullscreen=false", "--ui.window_width=640",
                       "--ui.window_height=360"};
 
-  // The game's own section: the cheats (ewj/src/cheats.cpp), all off by default.
+  // The game's own rows, as v0.9.x had them: the frame counter (ewj/src/hotkeys.cpp), the runtime's 2x MSAA and the
+  // system language that picks the package's text; then the cheats (ewj/src/cheats.cpp), all off by default.
   game.extra_sections = {
+      ExtraSection{"Display", nullptr,
+                   {ExtraToggle{"Frame counter", "Shows the game's frame rate in the corner. F2 shows and hides it "
+                                "while you play.", "show_fps", false}}},
+      ExtraSection{"Graphics", nullptr,
+                   {ExtraToggle{"Multisampling", "Real 2x MSAA wherever the game asks the Xbox 360 graphics chip for "
+                                "it.", "native_2x_msaa", false, true}}},
+      ExtraSection{"Language", nullptr, {},
+                   {ExtraChoice{"Language", "The language of the game's text and menus.", "user_language", "1",
+                                {{"1", "English"},
+                                 {"3", "Deutsch"},
+                                 {"5", "Espa\xC3\xB1ol"},
+                                 {"4", "Fran\xC3\xA7" "ais"},
+                                 {"6", "Italiano"},
+                                 {"2", "Japanese"}},
+                                true}}},
       ExtraSection{"Cheats",
                    "Cheats work in Jim's platform levels and can be turned on and off before you press Play. "
                    "Achievements can still be unlocked with cheats on.",
