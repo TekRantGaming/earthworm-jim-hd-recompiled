@@ -10,4 +10,4 @@ hook_sources = ["src"]
 [entrypoint]
 file_path = "assets/default.xex"
 out_directory_path = "generated/default"
-includes = ["overrides.toml", "missing_funcs.toml"]
+includes = ["overrides.toml", "missing_funcs.toml", "switch_tables.toml"]

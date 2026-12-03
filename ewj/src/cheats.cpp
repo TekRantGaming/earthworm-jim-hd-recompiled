@@ -23,6 +23,7 @@
 #include <rex/ppc/recompiled_code.h>
 
 #include "settings.h"
+#include "shader_prepare.h"
 
 namespace {
 
@@ -61,6 +62,11 @@ struct Keep {
 };
 
 Keep g_lives, g_ammo;
+
+// The shader warm-up plays the first level by itself with a throwaway save: Jim never dies there, so the walk always
+// reaches the same places (shader_prepare.cpp).
+bool HealthOn() { return ewj::Settings().cheat_health.Get() || ewj::PreparingShaders(); }
+bool LivesOn() { return ewj::Settings().cheat_lives.Get() || ewj::PreparingShaders(); }
 
 // A wormcfg01 parameter the game loaded into a global, scaled while a cheat is on.
 struct Tunable {
@@ -101,7 +107,7 @@ Tunable g_runs[] = {
 // (respawning and health pickups still set it).
 REX_EXTERN(__imp__sub_82854E00);
 REX_HOOK_RAW(sub_82854E00) {
-  if (ewj::Settings().cheat_health.Get() && IsJim(base, ctx.r3.u32)) {
+  if (HealthOn() && IsJim(base, ctx.r3.u32)) {
     const int32_t hp = int32_t(Load32(base, ctx.r3.u32 + kHp));
     if (hp > 0 && ctx.r4.s32 < hp) ctx.r4.u64 = uint32_t(hp);
   }
@@ -124,7 +130,7 @@ REX_HOOK_RAW(sub_82A4F648) {
                 ewj::Settings().cheat_lives.Get(), ewj::Settings().cheat_ammo.Get(), ewj::Settings().cheat_rapid_fire.Get(),
                 ewj::Settings().cheat_high_jump.Get(), ewj::Settings().cheat_fast_run.Get());
   }
-  g_lives.Apply(base, self, kLives, ewj::Settings().cheat_lives.Get());
+  g_lives.Apply(base, self, kLives, LivesOn());
   g_ammo.Apply(base, self, kAmmo, ewj::Settings().cheat_ammo.Get());
   g_shoot_interval.Apply(base, ewj::Settings().cheat_rapid_fire.Get());
   for (auto& t : g_jumps) t.Apply(base, ewj::Settings().cheat_high_jump.Get());

@@ -8,8 +8,8 @@
 //     (or is missing) and the folder goes.
 //  2. The launcher's shader screen starts the game with --ewj_prepare_shaders=true --ewj_shader_progress=<file>
 //     (and a throwaway save folder, a small window: launcher/src/project.cpp). The game deletes the old store,
-//     starts muted and plays a fixed walk through its menus and the first build menus (WarmupScript, about 80
-//     seconds): every shader and pipeline the game uses is made then, on this PC, for this graphics card.
+//     starts muted and plays a fixed walk through its menus, the opening comic and the first level (WarmupScript,
+//     about 104 seconds): every shader and pipeline the game uses is made then, on this PC, for this graphics card.
 //  3. After the renderer has closed the store (FinishShaderCache), the game writes shaders/shader-manifest.txt:
 //       <file> <length> <FNV-1a 64 of that many first bytes, hex>
 //     The store only grows (records are added at the end), so a longer file still matches. The launcher counts
@@ -51,6 +51,7 @@
 #define NOMINMAX
 #endif
 #include <windows.h>
+#include <commctrl.h>
 #endif
 #include <iterator>
 
@@ -65,13 +66,23 @@ namespace fs = std::filesystem;
 
 namespace {
 
-// The warm-up, from a collection run (2026-12-03): all 10 shaders by 6 s, all 19 pipelines by 73 s. Times count
-// from the game's first controller read. Anything it misses is made the first time it is drawn, once.
+// The warm-up (2026-12-03): the logos, New Game, Normal, the opening comic page by page, then the first level with
+// infinite health and lives (cheats.cpp), running, jumping, shooting and whipping. Measured: 12 shaders and 11
+// pipelines, all built by 60 s; two more minutes of the first level added none. Times count from the game's first
+// controller read. Anything it misses is made the first time it is drawn, once.
 constexpr const char* kWarmup =
-    "10:start;13:a;18:a;24:a;28:a;32:b;34:b;36:b;40.0:a;41.3:dpad_right;42.6:a;43.9:b;45.2:dpad_down;46.5:a;"
-    "47.8:a;49.1:b;50.4:x;51.7:b;53.0:y;54.3:b;55.6:rb;56.9:lb;58.2:dpad_left;59.5:a;60.8:dpad_up;62.1:a;63.4:b;"
-    "64.7:start;66.0:b;67.3:a;68.6:dpad_right;69.9:a;71.2:b;72.5:dpad_down;73.8:a;75.1:a;76.4:b";
-constexpr int kWarmupSeconds = 82;  // the last press, and time for what it opens to draw
+    "6:start;10:a;14:a;18:a;24:a;26:a;28:a;30:a;32:a;34:a;36:a;38:a;40:a;42:a;44:a;46:a;48:a;50:a;52:a;54:a;56:a;"
+    "58:a;60:a;62:dpad_right;62.4:x;62.7:a;63:dpad_right;63.4:x;63.2:b;64:dpad_right;64.4:x;64.7:a;65:dpad_right;"
+    "65.4:x;66:dpad_right;66.4:x;66.7:a;67:dpad_right;67.4:x;68:dpad_right;68.4:x;68.7:a;69:dpad_right;69.4:x;"
+    "70:dpad_right;70.4:x;70.7:a;70.2:b;71:dpad_right;71.4:x;72:dpad_right;72.4:x;72.7:a;73:dpad_right;73.4:x;"
+    "74:dpad_right;74.4:x;74.7:a;75:dpad_right;75.4:x;76:dpad_right;76.4:x;76.7:a;77:dpad_right;77.4:x;77.2:b;"
+    "78:dpad_right;78.4:x;78.7:a;79:dpad_right;79.4:x;80:dpad_right;80.4:x;80.7:a;81:dpad_right;81.4:x;"
+    "82:dpad_right;82.4:x;82.7:a;83:dpad_right;83.4:x;84:dpad_right;84.4:x;84.7:a;84.2:b;85:dpad_right;85.4:x;"
+    "86:dpad_right;86.4:x;86.7:a;87:dpad_right;87.4:x;88:dpad_right;88.4:x;88.7:a;89:dpad_right;89.4:x;"
+    "90:dpad_right;90.4:x;90.7:a;91:dpad_right;91.4:x;91.2:b;92:dpad_right;92.4:x;92.7:a;93:dpad_right;93.4:x;"
+    "94:dpad_right;94.4:x;94.7:a;95:dpad_right;95.4:x;96:dpad_right;96.4:x;96.7:a;97:dpad_right;97.4:x;"
+    "98:dpad_right;98.4:x;98.7:a;98.2:b;99:dpad_right;99.4:x;100:dpad_right;100.4:x;100.7:a";
+constexpr int kWarmupSeconds = 104;  // the last press, and time for what it opens to draw
 constexpr int kIdleSeconds = 15;    // without the throwaway save folder: the title screen only (no presses)
 
 class ProgressFile {
@@ -352,9 +363,35 @@ bool WarmupOnCommandLine() {
   return line.find("prepare_shaders=true") != std::string::npos;
 }
 
+#if defined(_WIN32)
+// Windows: the SDK creates its window hidden and then shows it (before OnInit). Hiding it from SDL's shown event
+// still leaves it visible for a few milliseconds (a 5 ms visibility sampler caught it in 7 of 8 starts). So a CBT
+// hook on this thread, which creates the window, subclasses it as it is created, and the subclass takes the show
+// out of every position change: the window is never visible, and the renderer still draws into it.
+HHOOK g_cbt_hook = nullptr;
+
+LRESULT CALLBACK NeverShow(HWND hwnd, UINT msg, WPARAM wparam, LPARAM lparam, UINT_PTR, DWORD_PTR) {
+  if (msg == WM_WINDOWPOSCHANGING) reinterpret_cast<WINDOWPOS*>(lparam)->flags &= ~UINT(SWP_SHOWWINDOW);
+  return DefSubclassProc(hwnd, msg, wparam, lparam);
+}
+
+LRESULT CALLBACK OnCreateWindow(int code, WPARAM wparam, LPARAM lparam) {
+  if (code == HCBT_CREATEWND) {
+    const auto* create = reinterpret_cast<CBT_CREATEWNDW*>(lparam);
+    // Top level windows only (not child or message only windows).
+    if (create && create->lpcs && !(create->lpcs->style & WS_CHILD) && create->lpcs->hwndParent != HWND_MESSAGE)
+      SetWindowSubclass(reinterpret_cast<HWND>(wparam), NeverShow, 1, 0);
+  }
+  return CallNextHookEx(g_cbt_hook, code, wparam, lparam);
+}
+#endif
+
 void HideWindowsFromStart() {
   if (!WarmupOnCommandLine()) return;
-  // Called synchronously inside SDL's show call, so the window is hidden before it is ever drawn on screen.
+#if defined(_WIN32)
+  g_cbt_hook = SetWindowsHookExW(WH_CBT, OnCreateWindow, nullptr, GetCurrentThreadId());
+#endif
+  // Called synchronously inside SDL's show call: everywhere else (Linux) the window is hidden as SDL shows it.
   SDL_AddEventWatch(HideShownWindow, nullptr);
 }
 

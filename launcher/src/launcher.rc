@@ -1,0 +1,29 @@
+#include <winver.h>
+
+1 ICON "icon.ico"
+
+VS_VERSION_INFO VERSIONINFO
+FILEVERSION PROJECT_VERSION_COMMAS
+PRODUCTVERSION PROJECT_VERSION_COMMAS
+FILEOS VOS_NT_WINDOWS32
+FILETYPE VFT_APP
+BEGIN
+  BLOCK "StringFileInfo"
+  BEGIN
+    BLOCK "080904B0"
+    BEGIN
+      VALUE "CompanyName", "TekRantGaming"
+      VALUE "FileDescription", "Earthworm Jim HD Recompiled launcher"
+      VALUE "FileVersion", PROJECT_VERSION
+      VALUE "ProductName", "Earthworm Jim HD Recompiled"
+      VALUE "ProductVersion", PROJECT_VERSION
+      VALUE "InternalName", "earthworm_jim_hd"
+      VALUE "LegalCopyright", "Copyright (C) 2026 TekRantGaming. Earthworm Jim (C) Interplay Entertainment Corp. Earthworm Jim HD (C) 2010 Gameloft."
+      VALUE "OriginalFilename", "earthworm_jim_hd.exe"
+    END
+  END
+  BLOCK "VarFileInfo"
+  BEGIN
+    VALUE "Translation", 0x0809, 1200
+  END
+END

@@ -47,6 +47,9 @@ elseif(TARGET SDL3::SDL3)
 else()
   message(FATAL_ERROR "The SDK's SDL3 target is missing")
 endif()
+if(WIN32)
+  target_link_libraries(earthworm_jim_hd_common PRIVATE comctl32)  # SetWindowSubclass (shader_prepare.cpp)
+endif()
 target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_VERSION="${PROJECT_VERSION}"
   EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (EWJ_DEV_INPUT, EWJ_DUMP_IMAGE) in test builds only
 
