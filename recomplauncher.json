@@ -176,6 +176,52 @@
       }
     },
     {
+      "id": "language",
+      "label": "Language",
+      "help": "The language of the game's text and menus.",
+      "choices": [
+        {
+          "label": "English",
+          "set": {
+            "user_language": "1"
+          }
+        },
+        {
+          "label": "Deutsch",
+          "set": {
+            "user_language": "3"
+          }
+        },
+        {
+          "label": "Español",
+          "set": {
+            "user_language": "5"
+          }
+        },
+        {
+          "label": "Français",
+          "set": {
+            "user_language": "4"
+          }
+        },
+        {
+          "label": "Italiano",
+          "set": {
+            "user_language": "6"
+          }
+        },
+        {
+          "label": "Japanese",
+          "set": {
+            "user_language": "2"
+          }
+        }
+      ],
+      "defaults": {
+        "user_language": "1"
+      }
+    },
+    {
       "id": "vibration",
       "label": "Vibration",
       "group": "Controls",

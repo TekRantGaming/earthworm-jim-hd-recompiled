@@ -39,6 +39,7 @@
 #include <mutex>
 #include <sstream>
 #include <string>
+#include <string_view>
 #include <thread>
 #include <vector>
 
@@ -125,7 +126,12 @@ class ProgressFile {
       std::ofstream f(tmp, std::ios::binary | std::ios::trunc);
       const StepState* cur = steps_.empty() ? nullptr : &steps_.back();
       f << "state = " << state << "\n";
-      if (cur) f << "stage = " << cur->label << "\ndone = " << cur->done << "\ntotal = " << cur->total << "\n";
+      // Once done, no count: the steps count seconds, not shaders, and the launcher shows a count it is given as
+      // "<n> ready" on Home (0 shows "Ready").
+      const bool done = std::string_view(state) == "done";
+      if (cur)
+        f << "stage = " << cur->label << "\ndone = " << (done ? 0 : cur->done) << "\ntotal = " << (done ? 0 : cur->total)
+          << "\n";
       if (!message_.empty()) f << "message = " << message_ << "\n";
       for (const StepState& s : steps_) f << "step = " << s.label << ";" << s.done << ";" << s.total << "\n";
     }

@@ -31,6 +31,7 @@ set(EWJ_HOST_SOURCES
     src/launcher_link.cpp
     src/shader_prepare.cpp
     src/achievement_chime.cpp
+    src/achievements_export.cpp
     src/hotkeys.cpp
     src/cheats.cpp
     src/live_fix.cpp

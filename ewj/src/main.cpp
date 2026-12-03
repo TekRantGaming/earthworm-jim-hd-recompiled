@@ -21,6 +21,7 @@
 #include <rex/ui/ui_system.h>
 
 #include "achievement_chime.h"
+#include "achievements_export.h"
 #include "generated/default/earthworm_jim_hd_init.h"
 #include "hotkeys.h"
 #include "paths.h"
@@ -124,6 +125,7 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     // Never released: the achievement manager goes with the title (TitleApp's final OnStop, before any hook of
     // ours) and drops its callbacks then, so unregistering afterwards would reach a manager that is gone.
     if (!achievements_) achievements_ = new rex::ScopeGuard(ewj::ListenForAchievements(title.GetAchievementManager()));
+    ewj::ExportAchievements(title, SettingPath(*registry_, "title.game_root"));  // for the launcher's list
     return TitleApp::OnTitleLaunch(title);
   }
 
