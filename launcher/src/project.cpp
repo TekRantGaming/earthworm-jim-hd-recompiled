@@ -302,6 +302,7 @@ trg::launcher3::ProjectConfig EarthwormJimHD() {
   p.features.achievement_toasts = false;  // the SDK's own achievement pop up...
   p.features.achievement_chime = true;    // ...with the TRG chime (ewj/src/achievement_chime.cpp)
   p.features.output_resolution = false;   // Window size and Render resolution rows
+  p.features.upscaler = false;            // SDK v0.12 has no FSR or NIS (present_effect is gone)
 
   p.discord_url = "https://discord.gg/8eakYSvBZS";
   p.steam_art_base = std::string(kRaw) + "earthworm-jim-hd-recompiled/main/docs/steam/";
