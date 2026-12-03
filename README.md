@@ -23,6 +23,7 @@
 [![Latest release](https://img.shields.io/github/v/release/TekRantGaming/earthworm-jim-hd-recompiled?style=flat-square&label=release&color=99db2e&labelColor=07101f)](https://github.com/TekRantGaming/earthworm-jim-hd-recompiled/releases/latest)
 [![Downloads](https://img.shields.io/github/downloads/TekRantGaming/earthworm-jim-hd-recompiled/total?style=flat-square&color=2e7d32&labelColor=07101f)](https://github.com/TekRantGaming/earthworm-jim-hd-recompiled/releases)
 ![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20Linux%20%7C%20Steam%20Deck-00acc1?style=flat-square&labelColor=07101f)
+[![Licence](https://img.shields.io/badge/licence-GPL%203.0-6b3a4a?style=flat-square&labelColor=07101f)](LICENSE)
 
 <br>
 
@@ -296,6 +297,14 @@ For Linux, in Linux or WSL after `setup.ps1 -Linux`: `tools/linux/build_linux.sh
 The game builds into `ewj\out\build\ewj-release` and the launcher into `launcher\build`.
 
 </details>
+
+## License
+
+The port's own source code is licensed under the [**GNU General Public License version 3**](LICENSE) (GPL 3.0 only).
+
+- **Additional permission** (section 7 of the GPL): you may combine this code with the game's recompiled code and the ReXGlue SDK, and share the result, even though they are under other licences. The GPL still applies to the port's own code.
+- The game's data, the recompiled code made from the game's executable and the ReXGlue SDK are not part of this repository and are not covered by this licence.
+- Third party code keeps its own licence: the [TRG Launcher](https://github.com/TekRantGaming/trg-launcher) (in `third_party/trg-launcher`) is MIT licensed, and the notices of everything the release is built from come with the download, in the `licenses` folders.
 
 ## Credits
 
