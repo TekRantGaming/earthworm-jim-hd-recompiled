@@ -10,5 +10,5 @@
   "toolchain": "ReXGlue",
   "approach": "Static recompilation with ReXGlue",
   "maintainers": [{ "name": "TekRantGaming", "link": "https://github.com/TekRantGaming" }],
-  "notes": "Xbox Live Arcade release. Bring your own XBLA package. The serial field holds the Xbox 360 title ID; the SHA-1 is of default.xex."
+  "notes": "Xbox Live Arcade release, version 1.0.0.11. Bring your own XBLA package. Version 2.0 runs on ReXGlue SDK v0.12 with the TRG Launcher v3: portable, shaders built on the player's PC, RecompLauncher support. The serial field holds the Xbox 360 title ID; the SHA-1 is of default.xex."
 }
