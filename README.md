@@ -49,6 +49,7 @@
 | 📦 **Fully portable**: everything stays in the folder you unzip | 🔄 **Updates itself**, the launcher and the game, keeping your saves | 🏆 **All 12 achievements** in the launcher, with the TRG chime in game |
 | 🚂 **Add to Steam** with artwork, for Big Picture and handhelds | 🐧 **Linux and Steam Deck** with a native AppImage | 🕹️ **RecompLauncher** support |
 | ✨ **FXAA, 2x MSAA** and up to 16x texture filtering | 🔢 **Frame counter** (<kbd>F2</kbd>) and fullscreen (<kbd>F11</kbd>) in game | 💬 **[Join the Discord](https://discord.gg/8eakYSvBZS)** for news and test builds |
+| 👥 **Co-op for up to four**: on one PC, or online with Steam invites or a direct connection | ⌨️ **Keyboard prompts**: the game's button pictures show your keys | ▶️ **Start straight away**: skip the launcher if you like |
 
 What changed in each version is on the [releases page](https://github.com/TekRantGaming/earthworm-jim-hd-recompiled/releases).
 
@@ -186,6 +187,7 @@ Version 2.0 comes with the TekRantGaming launcher v3, made for a controller as m
 - **Stick deadzone** and **vibration** strength
 - **Remap any button** on your controller
 - **Keyboard**, with every key rebindable
+- **Button prompts**: the game's menus show your keys as key caps once you press a key, and the Xbox buttons once you use a controller. Or pick Keyboard or Xbox to keep one
 
 </td>
 <td width="55%"><img src="docs/images/v2/controller.jpg" alt="Controller settings"></td>
@@ -221,6 +223,7 @@ Version 2.0 comes with the TekRantGaming launcher v3, made for a controller as m
 - The launcher **checks for updates** when it opens and installs new versions of itself and the game, keeping your game files, settings and saves. Each can be set to install by itself or to ask
 - **Release notes** for every version
 - **Interface sounds** and the launcher's **fullscreen**
+- **Start the game straight away**: the launcher stays out of sight and the game starts. Hold <kbd>Shift</kbd>, or Back on your controller, while it starts to open the launcher instead
 - **About**: your game's title ID, version and package details, and **Reset all settings**
 
 </td>
@@ -233,7 +236,17 @@ The game needs its effects (shaders) built for your graphics card before they ca
 
 ### Getting back to the launcher
 
-In the game, **hold Back and Start** on your controller for a second (or <kbd>Esc</kbd> for a second and a half on Windows) to close it and come back to the launcher.
+In the game, **hold Back and Start** on your controller for a second (or <kbd>Esc</kbd> for a second and a half on Windows) to close it and come back to the launcher. **Exit Game** in the game's menu closes it too. With **Start the game straight away** on, both take you back to the desktop.
+
+## Co-op
+
+The game's multiplayer works for up to four players, in its own menus.
+
+- **On one PC**: connect up to four controllers. Each one is a player and can join the game's Local Lobby.
+- **Online**: pick how in **Settings > Online**, then use the game's **Xbox LIVE** menu. The host picks **Create Match**, and the others join with **Quick Match** or **Custom Match**. Everyone needs this port and their own copy of the game.
+  - **Steam**: Steam must be running. The game shows up in Steam as Spacewar, Valve's free test app, which is how a port without its own Steam page can use Steam's invites. In the lobby, **Invite Friends** opens Steam's invite window (Steam's in-game overlay must be on). Your friends accept the invite, or pick **Join Game** on you in their friends list, while the port is running.
+  - **Direct connection**: on the same network, leave **Host address** empty and Quick Match finds the host. Over the internet, players type the host's IP address in **Host address**, and the host forwards UDP port **27015** (or the **Port** you set) on their router to their PC.
+  - **Your name** is the name the other players see. Left empty, it's your Steam name, or Player.
 
 ## Xbox 360 vs PC port
 
@@ -248,7 +261,8 @@ In the game, **hold Back and Start** on your controller for a second (or <kbd>Es
 | Language | the console's | your choice of six |
 | Cheats | none | six |
 | Achievements | console | Xbox 360 style pop-up with the TRG chime, the list in the launcher |
-| Online play and leaderboards | Xbox Live | not available |
+| Online co-op | Xbox Live | Steam invites or a direct connection, up to four players |
+| Leaderboards | Xbox Live | not available |
 
 ## Good to know
 
@@ -293,6 +307,8 @@ launcher\build.bat Release                                                      
 ```
 
 For Linux, in Linux or WSL after `setup.ps1 -Linux`: `tools/linux/build_linux.sh`, then `tools/linux/build_appimage.sh 2.0.0 <appimagetool>`.
+
+Online co-op over Steam needs the [Steamworks SDK](https://partner.steamgames.com/downloads/list): copy its `public` and `redistributable_bin` folders into `tools/steamworks` (Valve's licence keeps them out of this repository). Without them the build still works, and online co-op offers the direct connection only.
 
 The game builds into `ewj\out\build\ewj-release` and the launcher into `launcher\build`.
 

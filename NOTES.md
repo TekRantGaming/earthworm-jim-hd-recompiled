@@ -82,6 +82,63 @@ Linux, in Linux or WSL after `setup.ps1 -Linux`: `tools/linux/build_linux.sh`, t
   Multisampling (`native_2x_msaa`) and the Cheats page; `features.upscaler = false` (v0.12 has no FSR or NIS);
   `console_frame_rate = 60`; `fullscreen_default = false`.
 
+## Version 2.1 (issues #11, #13, #14, #15)
+- **Local co-op for up to four** (`src/players.cpp`, `src/imports.cpp`): players 2 to 4 get a local profile
+  while their controller is connected (sign-in state, XUID, name, privileges, their own title settings in
+  `user/584109E2/local_players`), so the game's Local Lobby takes them. The port answers those Xam imports itself
+  through `EWJ_OVERRIDE_IMPORT` / `WrapImport` over a copy of the generated import mappings.
+- **Online co-op in the game's Xbox LIVE menus** (`src/online.cpp`, `net_link.h`, `net_udp.cpp`,
+  `net_steam.cpp`): the game's own XSession and XNet calls (create, search, join, the QoS and
+  the datagrams between consoles) run over a `net::Link`. Each player is a fake Xbox address to the game; packets
+  go between them unchanged. `ewj_online` picks it: `off`, `steam` or `ip`.
+  - **Direct connection** (`net_udp.cpp`): plain UDP on `ewj_online_port` (27015). The host listens; with
+    `ewj_online_address` empty a search broadcasts on the local network, otherwise it asks that address.
+  - **Steam** (`net_steam.cpp`): `steam_api64.dll` / `libsteam_api.so` are loaded at run time (Spacewar, app 480,
+    set through `SteamAppId`/`SteamGameId`, so no `steam_appid.txt`). The host makes a friends-only lobby carrying
+    its session advert. A search lists friends' lobbies; packets use ISteamNetworkingMessages, with callbacks
+    dispatched by hand. The lobby's "Invite Friends" (the game calls `XamShowFriendsUI`) opens Steam's invite
+    window; an accepted invite (`GameLobbyJoinRequested_t` or `+connect_lobby`) becomes the game's own
+    invite notification. Session requests are accepted only from lobby members, peers and friends; others wait, and
+    stale lobby calls are abandoned and left. Steam starts early, in `GetRequirements`, so the overlay can hook the
+    renderer.
+  - Tested: four players on one PC through loopback, a LAN search, and a Windows host with a Linux (ROG Ally)
+    player over Wi-Fi, all playing level 1 in sync. Steam was tested as host on one account (lobby, invite window);
+    joining needs a second account, so that path was checked by review only.
+  - The pump thread stops before the title unloads (`OnRun` in `main.cpp`), the link after (`OnRelease`).
+- **Button prompts for the keyboard** (`src/prompts.cpp`, `ewj_button_prompts` auto/xbox/keyboard): the soft key
+  bar, the pause menu and "Press Start to skip" draw `datagb.dat:data/2d/fonts/botton.tga` (276x84, frames `GK_A`,
+  `GK_B`, `GK_X`, `GK_Y`, `GK_START`, `GK_BACK` (the Start picture mirrored), `GK_LTRT`, `GK_RB`, `GK_R`).
+  `x360pad.tga` is in memory too, but it is only the controls picture. The game keeps `botton.tga` as a linear ARGB
+  texture (pitch 1280 bytes, at `0xFE634000` in every run so far), so the thread finds it by its pixels. It draws
+  key caps over the icons, with the bound key from `hid.keybind_*`: letters in the game's own font
+  (`font_Cartoonist_Kooky`), and symbols for Space, Enter, Backspace, Tab and the arrows. Nothing is shipped:
+  everything is drawn from the player's files at start.
+  - The texture is read only to the title, so the pixels go in through the physical mapping (virtual base +
+    4 GiB; the E0 view is 0x1000 further on), then `GuestMemory::Protect` read/write over the pages fires the SDK's
+    invalidation, and the GPU reads the texture again. The pages' old protection is put back.
+  - Every read and write of the title's memory goes through `ReadProcessMemory`/`WriteProcessMemory` on
+    Windows (`process_vm_readv`/`writev` on Linux). A page the game frees between the check and the copy then fails
+    the copy instead of crashing the game (a plain memcpy did that once in testing). The thread stops before the
+    title unloads.
+  - Auto follows the last device: an SDL event watch (keys, pad buttons, axes) and XInput polling on Windows. With
+    no controller connected it starts on the keyboard.
+  - The in-level weapon hint "RB" (`lv_common/bonus__m_0000.tga`) is block compressed in memory, so it stays as it
+    is.
+- **No "Title exited" prompt** (`OnTitleExit` in `main.cpp`): Exit Game (a normal or hard exit) closes the program,
+  back to the launcher. Only a failure still gets the SDK's Restart/Exit prompt (issue #13: on Linux that small
+  window needed a mouse).
+- **Start the game straight away** (launcher setting `start_game_directly`, TRG Launcher `141bd2e`): the launcher
+  starts hidden and plays once its startup updates are done. Holding Shift, or Back on a controller, shows it
+  instead, and so do missing shaders or an update. The same launcher commit has the Linux X11 fullscreen fix
+  (issue #13).
+- **Test aids** (test builds, `EWJ_DEV_AIDS`): `EWJ_DEV_INPUT` (scripted presses for any player),
+  `EWJ_DEV_OFFSCREEN`, `EWJ_DEV_SHOTS` / `EWJ_DEV_SHOTS_DIR` (frames saved from the front buffer at `VdSwap`),
+  `EWJ_DEV_LIVE`, `EWJ_DEV_NET_LOOPBACK`, `EWJ_DEV_PROMPTS` ("40:keyboard;70:controller"),
+  `EWJ_DEV_PROMPTS_SHEET` (the key cap sheet as a TGA), and `EWJ_DEV_DUMP_PHYSICAL` / `_AT` (a memory dump).
+- **Building with Steam**: copy the Steamworks SDK into `tools/steamworks` (`public/steam` and
+  `redistributable_bin`; Valve's licence keeps it out of the repository). Without it the build warns and online
+  co-op offers the direct connection only.
+
 ## Version 0.9.x notes (ReXGlue SDK v0.10)
 The sections from here on describe how the port was first made. File names are the ones of the time; the
 analysis (image layout, setjmp, jump tables, frame rate, cheats) still holds.
