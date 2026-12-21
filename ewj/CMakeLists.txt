@@ -64,7 +64,9 @@ endif()
 # licence keeps them out of this repository: README, Building). Without them the Steam choice reports that Steam is
 # unavailable and the direct connection still works. steam_api64.dll / libsteam_api.so are loaded at run time only.
 set(EWJ_STEAMWORKS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/steamworks")
-if(EXISTS "${EWJ_STEAMWORKS}/public/steam/steam_api_flat.h")
+if(ANDROID)
+  target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_HAS_STEAM=0)  # no Steam client on Android
+elseif(EXISTS "${EWJ_STEAMWORKS}/public/steam/steam_api_flat.h")
   target_include_directories(earthworm_jim_hd_common PRIVATE "${EWJ_STEAMWORKS}/public")
   target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_HAS_STEAM=1)
   if(WIN32)
@@ -82,7 +84,17 @@ endif()
 target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_VERSION="${PROJECT_VERSION}"
   EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (EWJ_DEV_INPUT, EWJ_DUMP_IMAGE) in test builds only
 
-if(WIN32)
+if(ANDROID)
+  # SDL's Java activity loads libmain.so and calls its SDL_main (src/android_main.cpp), which runs main.cpp's main
+  # under the name ewj_main.
+  add_library(earthworm_jim_hd SHARED src/main.cpp src/android_main.cpp)
+  set_source_files_properties(src/main.cpp PROPERTIES COMPILE_DEFINITIONS "main=ewj_main")
+  if(TARGET SDL3::SDL3-shared)
+    target_link_libraries(earthworm_jim_hd PRIVATE SDL3::SDL3-shared log android)
+  else()
+    target_link_libraries(earthworm_jim_hd PRIVATE SDL3::SDL3 log android)
+  endif()
+elseif(WIN32)
   add_executable(earthworm_jim_hd WIN32 src/main.cpp src/game.rc)
 else()
   add_executable(earthworm_jim_hd src/main.cpp)
@@ -90,7 +102,11 @@ else()
   set_target_properties(earthworm_jim_hd PROPERTIES BUILD_RPATH "$ORIGIN;$ORIGIN/lib" INSTALL_RPATH "$ORIGIN;$ORIGIN/lib")
 endif()
 # earthworm_jim_hd_game: the launcher is earthworm_jim_hd (launcher/CMakeLists.txt), the name players start.
-set_target_properties(earthworm_jim_hd PROPERTIES OUTPUT_NAME earthworm_jim_hd_game)
+if(ANDROID)
+  set_target_properties(earthworm_jim_hd PROPERTIES OUTPUT_NAME main)
+else()
+  set_target_properties(earthworm_jim_hd PROPERTIES OUTPUT_NAME earthworm_jim_hd_game)
+endif()
 rexglue_setup_target(earthworm_jim_hd)
 target_link_libraries(earthworm_jim_hd PRIVATE earthworm_jim_hd_common)
 target_compile_definitions(earthworm_jim_hd PRIVATE EWJ_VERSION="${PROJECT_VERSION}" EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)
