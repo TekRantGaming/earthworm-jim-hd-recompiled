@@ -103,9 +103,16 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     std::error_code ec;
     const std::filesystem::path xex = game / "default.xex";
     if (game.empty() || !std::filesystem::exists(xex, ec)) {
+#if defined(__ANDROID__)
+      Refuse(kExitNoGameFiles, "Game files needed",
+             "Earthworm Jim HD needs your own copy of the game. Set it up with the launcher on a PC, then copy the "
+             "contents of its games/earthworm_jim_hd/game folder to "
+             "Android/data/com.tekrantgaming.earthwormjimhd/files/game on this device (over USB).");
+#else
       Refuse(kExitNoGameFiles, "Game files needed",
              "Earthworm Jim HD needs your own copy of the game. Start it from its launcher and install your Xbox "
              "Live Arcade package there.");
+#endif
       return {};
     }
     const uint64_t size = std::filesystem::file_size(xex, ec);

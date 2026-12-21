@@ -326,6 +326,8 @@ launcher\build.bat Release                                                      
 
 For Linux, in Linux or WSL after `setup.ps1 -Linux`: `tools/linux/build_linux.sh`, then `tools/linux/build_appimage.sh 2.0.0 <appimagetool>`.
 
+For Android (experimental), in Linux or WSL after `setup.ps1 -Linux`: `android/build.sh`. Its first lines list what it needs, including a ReXGlue SDK v0.12.0 checkout that it patches with `android/rexglue-0.12.0-android.patch`.
+
 Online co-op over Steam needs the [Steamworks SDK](https://partner.steamgames.com/downloads/list): copy its `public` and `redistributable_bin` folders into `tools/steamworks` (Valve's licence keeps them out of this repository). Without them the build still works, and online co-op offers the direct connection only.
 
 The game builds into `ewj\out\build\ewj-release` and the launcher into `launcher\build`.

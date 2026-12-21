@@ -31,3 +31,6 @@
 # v2: launcher build output
 /launcher/build/
 /launcher/build-*/
+
+# Android build output (android/build.sh)
+/android/build/
