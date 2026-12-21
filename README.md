@@ -2,7 +2,7 @@
 
 <img src="docs/images/banner.jpg" alt="Earthworm Jim HD Recompiled" width="100%">
 
-## Version 2.0 is out now
+## Version 2.1 is out now
 
 </div>
 
@@ -10,7 +10,7 @@
 
 ### Earthworm Jim HD on PC, running natively, with the launcher and options of a modern PC release.
 
-**Version 2.0.0.** For Windows and Linux, with a new launcher made for a controller, shaders built on your PC before you play, the achievement list in the launcher, and everything kept in one folder.
+**Version 2.1.0.** For Windows and Linux, with co-op for up to four players (on one PC, over Steam or by direct connection), keyboard prompts, a launcher made for a controller, shaders built on your PC before you play, and everything kept in one folder.
 
 [<img src="https://img.shields.io/badge/Download-Windows%20x64-99db2e?style=for-the-badge&logo=windows&logoColor=white&labelColor=07101f" alt="Download for Windows" height="44">](https://github.com/TekRantGaming/earthworm-jim-hd-recompiled/releases/latest)
 &nbsp;

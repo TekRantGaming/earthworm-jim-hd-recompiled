@@ -1,6 +1,6 @@
 # Earthworm Jim HD's launcher: TRG Launcher 3.0 (one game), portable, with RecompLauncher's --prepare and --play.
 cmake_minimum_required(VERSION 3.20)
-project(ewj_launcher VERSION 2.0.0 LANGUAGES C CXX)
+project(ewj_launcher VERSION 2.1.0 LANGUAGES C CXX)
 set(CMAKE_CXX_STANDARD 17)
 set(CMAKE_CXX_STANDARD_REQUIRED ON)
 
