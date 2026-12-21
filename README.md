@@ -55,6 +55,23 @@ What changed in each version is on the [releases page](https://github.com/TekRan
 
 <div align="center">
 
+## New in 2.1: co-op and keyboard prompts
+
+<img src="docs/images/v2/coop-lobby.jpg" alt="The game's Xbox LIVE lobby, with key caps for its buttons" width="100%">
+<sub><b>Co-op for up to four</b> in the game's own lobby, on one PC or online &nbsp;·&nbsp; <b>Keyboard prompts</b>: the game's buttons become your keys</sub>
+
+<br><br>
+
+<img src="docs/images/v2/online.jpg" alt="The Online settings" width="49%">
+<img src="docs/images/v2/prompts.jpg" alt="The Button prompts setting" width="49%">
+<sub><b>Online</b>: Steam invites or a direct connection &nbsp;·&nbsp; <b>Button prompts</b>: automatic, or always Xbox or keyboard</sub>
+
+</div>
+
+<br>
+
+<div align="center">
+
 ## A launcher made for the couch
 
 <img src="docs/images/v2/setup.jpg" alt="Set up: your copy of the game" width="49%">
