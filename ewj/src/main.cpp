@@ -137,6 +137,18 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     return TitleApp::OnTitleLaunch(title);
   }
 
+  // The game's own Exit Game (and a return to the dashboard) closes the program, back to the launcher or the desktop.
+  // The SDK would ask "Title exited: Restart / Exit" in a small window that only a mouse could answer on Linux
+  // (issue #13). A failure (unreadable data, a system error) still gets the SDK's prompt.
+  void OnTitleExit(rex::kernel::TitleExitReason reason) override {
+    if (reason == rex::kernel::TitleExitReason::kNormalExit || reason == rex::kernel::TitleExitReason::kHardExit) {
+      REXLOG_INFO("EWJ: the game exited; closing");
+      rex::app::RequestShutdown(0);
+      return;
+    }
+    TitleApp::OnTitleExit(reason);
+  }
+
   // After the renderer has closed its shader store: the manifest the launcher checks (shader_prepare.cpp).
   void OnRelease() override {
     TitleApp::OnRelease();

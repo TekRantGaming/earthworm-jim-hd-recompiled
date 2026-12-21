@@ -238,6 +238,8 @@ class UdpLink final : public Link {
       CloseSocket(s);
       return false;
     }
+    int broadcast = 1;  // Search with no host address asks the whole local network
+    setsockopt(s, SOL_SOCKET, SO_BROADCAST, reinterpret_cast<const char*>(&broadcast), sizeof(broadcast));
 #ifdef _WIN32
     u_long nonblocking = 1;
     ioctlsocket(s, FIONBIO, &nonblocking);
@@ -264,9 +266,12 @@ class UdpLink final : public Link {
     }
     while (!host.empty() && host.back() == ' ') host.pop_back();
     while (!host.empty() && host.front() == ' ') host.erase(host.begin());
-    if (host.empty()) {
-      REXLOG_INFO("EWJ online: no host address is set in the launcher, so there is nothing to join");
-      return false;
+    if (host.empty()) {  // no address: a broadcast finds hosts on this network
+      out = {};
+      out.sin_family = AF_INET;
+      out.sin_port = htons(port);
+      out.sin_addr.s_addr = htonl(LoopbackOnly() ? INADDR_LOOPBACK : INADDR_BROADCAST);
+      return true;
     }
     addrinfo hints{};
     hints.ai_family = AF_INET;

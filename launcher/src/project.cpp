@@ -31,6 +31,7 @@ namespace {
 using trg::launcher3::ExtraSection;
 using trg::launcher3::ExtraToggle;
 using trg::launcher3::ExtraChoice;
+using trg::launcher3::ExtraText;
 using trg::launcher3::GameInfo;
 using trg::launcher3::InstallSource;
 using trg::launcher3::OtherProject;
@@ -286,6 +287,24 @@ trg::launcher3::ProjectConfig EarthwormJimHD() {
                                  {"6", "Italiano"},
                                  {"2", "Japanese"}},
                                 true}}},
+      ExtraSection{"Online",
+                   "Play the game's Xbox LIVE co-op with up to three friends. Host from Xbox LIVE in the game's menu "
+                   "(Create Match), and your friends join with Quick Match or Custom Match. For co-op on one PC, "
+                   "connect up to four controllers: each one is a player.",
+                   {},
+                   {ExtraChoice{"Online play", "How the game's Xbox LIVE menu reaches other players. Steam: friends "
+                                "join through Steam invites (Steam must be running; it shows you playing Spacewar). "
+                                "Direct connection: the host shares their address.",
+                                "online", "off",
+                                {{"off", "Off"}, {"steam", "Steam"}, {"ip", "Direct connection"}}}},
+                   {ExtraText{"Host address", "Direct connection: the host's IP address or name, with :port if it "
+                              "is not 27015. Leave it empty to host or search your own network.",
+                              "online_address", "", 64, ".-_:[]", "Empty"},
+                    ExtraText{"Your name", "The name other players see. Empty: your Steam name, or Player.",
+                              "online_name", "", 15, " -_.", "Empty"},
+                    ExtraText{"Port", "Direct connection: the UDP port the host listens on. The host's router must "
+                              "forward it to their PC for players outside their network.",
+                              "online_port", "27015", 5, "", nullptr, true}}},
       ExtraSection{"Cheats",
                    "Cheats work in Jim's platform levels and can be turned on and off before you press Play. "
                    "Achievements can still be unlocked with cheats on.",
