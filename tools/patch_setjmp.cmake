@@ -15,6 +15,8 @@
 #
 #   cmake -DGENERATED=<ewj/generated/default> -P tools/patch_setjmp.cmake
 
+cmake_policy(SET CMP0057 NEW)  # IN_LIST in script mode (older CMake defaults it off)
+
 if(NOT GENERATED)
   get_filename_component(GENERATED "${CMAKE_CURRENT_LIST_DIR}/../ewj/generated/default" ABSOLUTE)
 endif()

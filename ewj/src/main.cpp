@@ -28,6 +28,7 @@
 #include "imports.h"
 #include "paths.h"
 #include "online.h"
+#include "prompts.h"
 #include "players.h"
 #include "settings.h"
 #include "shader_prepare.h"
@@ -134,6 +135,7 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     ewj::ExportAchievements(title, SettingPath(*registry_, "title.game_root"));  // for the launcher's list
     ewj::StartLocalPlayers(title);
     ewj::StartOnline(title);
+    ewj::StartButtonPrompts(title);
     return TitleApp::OnTitleLaunch(title);
   }
 

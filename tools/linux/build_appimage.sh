@@ -50,6 +50,8 @@ cp -L "$SDK/libSDL3.so.0" "$APPDIR/usr/bin/"
 copy_deps "$APPDIR/usr/bin/earthworm_jim_hd_game"
 for f in "$APPDIR/usr/bin/"lib*.so*; do copy_deps "$f"; done
 strip --strip-unneeded "$APPDIR/usr/bin/earthworm_jim_hd" "$APPDIR/usr/bin/earthworm_jim_hd_game" "$APPDIR/usr/bin/"*.so* 2>/dev/null || true
+# Steam's own library, for online co-op over Steam (loaded at run time from beside the game), as Valve ships it.
+cp "$GAME/libsteam_api.so" "$APPDIR/usr/bin/"
 chmod 755 "$APPDIR/usr/bin/"*
 # The SDK needs a recent C++ runtime (GLIBCXX_3.4.32); bundled for older systems, used only there (AppRun).
 for lib in libstdc++.so.6 libgcc_s.so.1; do cp -L "/usr/lib/x86_64-linux-gnu/$lib" "$APPDIR/usr/lib/"; done

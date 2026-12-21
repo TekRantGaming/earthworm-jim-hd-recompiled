@@ -33,6 +33,8 @@ $launcherBuild = Join-Path $root 'launcher\build'
 $sdkModules = 'SDL3.dll', 'rexapp.dll', 'rexapu.dll', 'rexapu-sdl3.dll', 'rexbase.dll', 'rexfilesystem.dll', 'rexgpu.dll',
   'rexgpu-xenos-d3d12.dll', 'rexgpu-xenos-vulkan.dll', 'rexgpu-xenos-null.dll', 'rexhid.dll', 'rexhid-sdl3.dll',
   'rexhid-xinput.dll', 'rexkernel.dll', 'rexppc.dll', 'rexui.dll', 'rexui-sdl3.dll', 'rexxam.dll', 'rexxbdm.dll'
+# Steam's own library, for online co-op over Steam (loaded at run time; Valve lets games ship it).
+$sdkModules += 'steam_api64.dll'
 
 # The versions must agree: the game's CMake project, the launcher's, and this release.
 foreach ($f in 'ewj\CMakeLists.txt', 'launcher\CMakeLists.txt') {

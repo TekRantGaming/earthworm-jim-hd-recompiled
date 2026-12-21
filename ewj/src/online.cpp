@@ -925,7 +925,9 @@ std::string OnlineName() {
     }
     while (!out.empty() && out.back() == ' ') out.pop_back();
     while (!out.empty() && out.front() == ' ') out.erase(out.begin());
-    return out.empty() ? std::string("Player") : out;
+    if (out.empty()) out = "Player";
+    REXLOG_INFO("EWJ online: playing as \"{}\"", out);
+    return out;
   }();
   return name;
 }

@@ -40,6 +40,8 @@ set(EWJ_HOST_SOURCES
     src/imports.cpp
     src/players.cpp
     src/online.cpp
+  src/prompts.cpp
+  src/dev_shots.cpp
     src/net_udp.cpp
     src/net_steam.cpp
     src/net_trace.cpp
