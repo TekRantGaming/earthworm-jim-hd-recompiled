@@ -36,6 +36,9 @@ set(EWJ_HOST_SOURCES
     src/cheats.cpp
     src/live_fix.cpp
     src/profile_fix.cpp
+    src/dev_window.cpp
+    src/imports.cpp
+    src/players.cpp
 )
 add_library(earthworm_jim_hd_common OBJECT ${EWJ_HOST_SOURCES})
 rexglue_setup_host_library(earthworm_jim_hd_common)
@@ -49,7 +52,7 @@ else()
   message(FATAL_ERROR "The SDK's SDL3 target is missing")
 endif()
 if(WIN32)
-  target_link_libraries(earthworm_jim_hd_common PRIVATE comctl32)  # SetWindowSubclass (shader_prepare.cpp)
+  target_link_libraries(earthworm_jim_hd_common PRIVATE comctl32 dwmapi)  # SetWindowSubclass (shader_prepare.cpp); dev_window.cpp
 endif()
 target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_VERSION="${PROJECT_VERSION}"
   EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (EWJ_DEV_INPUT, EWJ_DUMP_IMAGE) in test builds only

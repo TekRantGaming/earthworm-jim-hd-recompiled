@@ -12,6 +12,8 @@
 
 # --- Downloaded / build output ---
 /tools/rexglue/
+# Steamworks SDK 1.65 (Valve's licence: copied in for builds, never committed)
+/tools/steamworks/
 /ewj/out/
 /screenshots/
 /dist/

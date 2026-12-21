@@ -36,6 +36,7 @@
 #include <rex/ppc/recompiled_code.h>
 
 #include "launcher_link.h"
+#include "players.h"
 #include "settings.h"
 #include "shader_prepare.h"
 
@@ -134,13 +135,15 @@ void ApplyCameraStick(uint8_t* base, uint32_t state) {
   }
 }
 
-// Test aid: EWJ_DEV_INPUT="10:start;13:a;18:dpad_down" holds each button for
+// Test aid: EWJ_DEV_INPUT="10:start;13:a;18:dpad_down;20:a@1" holds each button for
 // 150 ms at that many seconds after the game first reads the pad, as a
-// connected pad, so a test run reaches menus without the player's keyboard or
-// controller. Ignored unless the variable is set.
+// connected pad (player 1, or the player after @: 0 to 3), so a test run reaches
+// menus without the player's keyboard or controller. Ignored unless the variable
+// is set.
 struct DevPress {
   double at;
   uint16_t mask;
+  uint32_t user;
 };
 const std::vector<DevPress>& DevScript() {
   static const std::vector<DevPress> script = [] {
@@ -166,15 +169,28 @@ const std::vector<DevPress>& DevScript() {
       pos = end + 1;
       const size_t colon = item.find(':');
       if (colon == std::string::npos) continue;
+      std::string button = item.substr(colon + 1);
+      uint32_t user = 0;
+      if (const size_t at = button.find('@'); at != std::string::npos) {
+        user = uint32_t(std::atoi(button.c_str() + at + 1)) & 3;
+        button.resize(at);
+      }
       for (const auto& n : kNames)
-        if (item.substr(colon + 1) == n.name) out.push_back({std::atof(item.substr(0, colon).c_str()), n.mask});
+        if (button == n.name) out.push_back({std::atof(item.substr(0, colon).c_str()), n.mask, user});
     }
     return out;
   }();
   return script;
 }
 
-uint16_t DevButtons() {
+// Players the script presses buttons for (the others are left as they are).
+bool DevUser(uint32_t user) {
+  for (const auto& p : DevScript())
+    if (p.user == user) return true;
+  return user == 0 && !DevScript().empty();
+}
+
+uint16_t DevButtons(uint32_t user) {
   const auto& script = DevScript();
   if (script.empty()) return 0;
   using Clock = std::chrono::steady_clock;
@@ -182,10 +198,10 @@ uint16_t DevButtons() {
   const double t = std::chrono::duration<double>(Clock::now() - start).count();
   uint16_t mask = 0;
   for (const auto& p : script)
-    if (t >= p.at && t < p.at + 0.15) mask |= p.mask;
-  static uint16_t last = 0;
-  if (mask != last) REXLOG_INFO("EWJ: scripted input {:04X} at {:.2f}s", mask, t);
-  last = mask;
+    if (p.user == user && t >= p.at && t < p.at + 0.15) mask |= p.mask;
+  static uint16_t last[4] = {};
+  if (mask != last[user & 3]) REXLOG_INFO("EWJ: scripted input {:04X} for player {} at {:.2f}s", mask, user + 1, t);
+  last[user & 3] = mask;
   return mask;
 }
 
@@ -200,18 +216,20 @@ REX_HOOK_RAW(sub_82BEFD18) {
     std::lock_guard lock(ewj::g_xam_input);
     __imp__sub_82BEFD18(ctx, base);
   }
-  if (!ewj::DevScript().empty() && state && user == 0) {
+  if (state && user < 4 && ewj::DevUser(user)) {
     // Act as a connected pad even without one, with the scripted presses.
     if (ctx.r3.u32 != 0) {
       std::memset(base + state, 0, 16);
       ctx.r3.u64 = 0;
     }
-    static uint32_t packet = 0;
-    ewj::Store32(base, state, ++packet);
-    ewj::Store16(base, state + 4, ewj::Load16(base, state + 4) | ewj::DevButtons());
+    static uint32_t packet[4] = {};
+    ewj::Store32(base, state, ++packet[user]);
+    ewj::Store16(base, state + 4, ewj::Load16(base, state + 4) | ewj::DevButtons(user));
+    ewj::NotePad(user, true);
     return;
   }
   const bool connected = ctx.r3.u32 == 0 && state;
+  ewj::NotePad(user, connected);
   ewj::ReturnToLauncherTick(user, connected, connected ? ewj::Load16(base, state + 4) : 0);
   if (!connected) return;
   ewj::ApplyRemap(base, state);

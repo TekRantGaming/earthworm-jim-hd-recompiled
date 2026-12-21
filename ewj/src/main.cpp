@@ -22,9 +22,12 @@
 
 #include "achievement_chime.h"
 #include "achievements_export.h"
+#include "dev_window.h"
 #include "generated/default/earthworm_jim_hd_init.h"
 #include "hotkeys.h"
+#include "imports.h"
 #include "paths.h"
+#include "players.h"
 #include "settings.h"
 #include "shader_prepare.h"
 
@@ -67,11 +70,13 @@ uint32_t Crc32(const std::filesystem::path& file) {
 
 class EarthwormJimHdApp : public rex::app::TitleApp {
  public:
-  EarthwormJimHdApp() : TitleApp("earthworm_jim_hd", kPPCImageConfig) {}
+  // The generated image with the imports the port answers itself (imports.h).
+  EarthwormJimHdApp() : TitleApp("earthworm_jim_hd", ewj::ImageWithOverrides(kPPCImageConfig)) {}
 
  protected:
   rex::Result<void> OnConfigure(rex::SettingsRegistry& settings) override {
     ewj::HideWindowsFromStart();
+    ewj::KeepWindowsOffscreenForTests();
     if (auto r = settings.Register(ewj::Settings()); !r) return r;
     ewj::RegisterAliases(settings);
     ewj::ApplyPortableRoot(settings);
@@ -126,6 +131,7 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     // ours) and drops its callbacks then, so unregistering afterwards would reach a manager that is gone.
     if (!achievements_) achievements_ = new rex::ScopeGuard(ewj::ListenForAchievements(title.GetAchievementManager()));
     ewj::ExportAchievements(title, SettingPath(*registry_, "title.game_root"));  // for the launcher's list
+    ewj::StartLocalPlayers(title);
     return TitleApp::OnTitleLaunch(title);
   }
 
