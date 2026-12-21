@@ -12,7 +12,12 @@ class TitleRuntime;
 namespace ewj {
 
 // Starts Steam or the direct connection when the launcher's Online setting asks for one (before the game runs).
+// Starts Steam, when the Online setting asks for it, before the window and the graphics device exist, so Steam's
+// overlay can hook into the renderer. Call once the settings are final; StartOnline does it otherwise.
+void PrepareOnline();
 void StartOnline(rex::kernel::TitleRuntime& title);
+// Stops delivering what other players send (it reaches the title's memory): before the title unloads.
+void StopOnlinePump();
 void StopOnline();
 
 // Player 1 counts as signed in to Xbox LIVE while online play is set up, so the game's Xbox LIVE menus open. Nothing

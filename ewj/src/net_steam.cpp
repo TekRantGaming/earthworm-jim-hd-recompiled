@@ -48,7 +48,7 @@ constexpr int kMaxPlayers = 4;
   X(SteamAPI_SteamUser_v023) X(SteamAPI_SteamFriends_v018) X(SteamAPI_SteamUtils_v011)                              \
   X(SteamAPI_SteamMatchmaking_v009) X(SteamAPI_SteamNetworkingMessages_SteamAPI_v002)                                \
   X(SteamAPI_SteamNetworkingUtils_SteamAPI_v004) X(SteamAPI_ISteamUser_GetSteamID) X(SteamAPI_ISteamUser_BLoggedOn) \
-  X(SteamAPI_ISteamUtils_GetAppID) X(SteamAPI_ISteamFriends_GetFriendCount)                                          \
+  X(SteamAPI_ISteamUtils_GetAppID) X(SteamAPI_ISteamUtils_IsOverlayEnabled) X(SteamAPI_ISteamFriends_GetFriendCount)                                          \
   X(SteamAPI_ISteamFriends_GetFriendByIndex) X(SteamAPI_ISteamFriends_GetFriendGamePlayed)                           \
   X(SteamAPI_ISteamFriends_GetFriendRelationship) X(SteamAPI_ISteamFriends_SetRichPresence)                          \
   X(SteamAPI_ISteamFriends_GetPersonaName)                          \
@@ -198,6 +198,7 @@ class SteamLink final : public Link {
     if (advert.empty()) {
       advert_.clear();
       if (hosting_ && lobby_) LeaveLobbyLocked();
+      if (hosting_) AbandonCallsLocked();
       hosting_ = false;
       return;
     }
@@ -207,8 +208,13 @@ class SteamLink final : public Link {
       return;
     }
     if (lobby_) LeaveLobbyLocked();  // a lobby joined as a guest
-    hosting_ = true;
+    AbandonCallsLocked();
     create_call_ = api_.SteamAPI_ISteamMatchmaking_CreateLobby(matchmaking_, k_ELobbyTypeFriendsOnly, kMaxPlayers);
+    if (!create_call_) {
+      REXLOG_WARN("EWJ online: Steam could not start making a lobby (is Steam online?)");
+      return;
+    }
+    hosting_ = true;
     REXLOG_INFO("EWJ online: creating a Steam lobby for friends");
   }
 
@@ -230,7 +236,11 @@ class SteamLink final : public Link {
     std::vector<Found> found;
     if (lobbies.empty()) return found;
     std::unique_lock lock(mutex_);
-    ready_.wait_for(lock, std::chrono::milliseconds(1200), [&] { return data_ready_.size() >= lobbies.size(); });
+    ready_.wait_for(lock, std::chrono::milliseconds(1200), [&] {
+      for (uint64_t lobby : lobbies)
+        if (!data_ready_.count(lobby)) return false;
+      return true;
+    });
     for (uint64_t lobby : lobbies) {
       Found f;
       if (ReadLobbyLocked(lobby, f)) found.push_back(std::move(f));
@@ -243,8 +253,13 @@ class SteamLink final : public Link {
     if (!session.room) return false;
     if (lobby_ == session.room) return true;
     if (lobby_) LeaveLobbyLocked();
+    AbandonCallsLocked();
     hosting_ = false;
     join_call_ = api_.SteamAPI_ISteamMatchmaking_JoinLobby(matchmaking_, session.room);
+    if (!join_call_) {
+      REXLOG_WARN("EWJ online: Steam could not start joining the lobby (is Steam online?)");
+      return false;
+    }
     host_ = session.host;
     // The host can be sent to at once; the rest come with the lobby.
     AddPeerLocked(session.host);
@@ -255,6 +270,7 @@ class SteamLink final : public Link {
   void Leave() override {
     std::lock_guard lock(mutex_);
     if (!hosting_ && lobby_) LeaveLobbyLocked();
+    if (!hosting_) AbandonCallsLocked();  // a join still on its way: its lobby is left when it arrives
     if (!hosting_ && host_) {
       RemovePeerLocked(host_);
       host_ = 0;
@@ -268,7 +284,7 @@ class SteamLink final : public Link {
     id.SetSteamID64(peer);
     return api_.SteamAPI_ISteamNetworkingMessages_SendMessageToUser(
                messages_, id, bytes.data(), uint32(bytes.size()),
-               (reliable ? k_nSteamNetworkingSend_Reliable : k_nSteamNetworkingSend_Unreliable) |
+               (reliable ? k_nSteamNetworkingSend_ReliableNoNagle : k_nSteamNetworkingSend_UnreliableNoNagle) |
                    k_nSteamNetworkingSend_AutoRestartBrokenSession,
                0) == k_EResultOK;
   }
@@ -290,6 +306,9 @@ class SteamLink final : public Link {
     while (api_.SteamAPI_ISteamNetworkingMessages_ReceiveMessagesOnChannel(messages_, 0, &message, 1) > 0 &&
            message) {
       const uint64_t from = message->m_identityPeer.GetSteamID64();
+      // A joiner talks to the host before the host hears it joined the lobby (as on UDP, its first packet
+      // introduces it); other players are known once they are in the lobby.
+      if (!peers_.count(from) && lobby_ && (hosting_ || IsMemberLocked(from))) AddPeerLocked(from);
       if (peers_.count(from) && message->m_cbSize > 0) {
         const auto* p = static_cast<const uint8_t*>(message->m_pData);
         events_.push_back({Event::kMessage, from, std::vector<uint8_t>(p, p + message->m_cbSize)});
@@ -305,12 +324,21 @@ class SteamLink final : public Link {
 
   void ShowInvite() override {
     std::lock_guard lock(mutex_);
+    if (!api_.SteamAPI_ISteamUtils_IsOverlayEnabled(utils_))
+      REXLOG_WARN("EWJ online: the Steam overlay is off (Steam settings, In Game): invite from Steam's friends list");
     if (lobby_) api_.SteamAPI_ISteamFriends_ActivateGameOverlayInviteDialog(friends_, lobby_);
     else api_.SteamAPI_ISteamFriends_ActivateGameOverlay(friends_, "friends");
   }
   void ShowFriends() override {
-    std::lock_guard lock(mutex_);
-    api_.SteamAPI_ISteamFriends_ActivateGameOverlay(friends_, "friends");
+    // The lobby's "Invite Friends" asks for the friends list: in a lobby, Steam's invite window does that job.
+    {
+      std::lock_guard lock(mutex_);
+      if (!lobby_) {
+        api_.SteamAPI_ISteamFriends_ActivateGameOverlay(friends_, "friends");
+        return;
+      }
+    }
+    ShowInvite();
   }
 
  private:
@@ -324,6 +352,7 @@ class SteamLink final : public Link {
     api_.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking_, lobby_);
     api_.SteamAPI_ISteamFriends_SetRichPresence(friends_, "connect", nullptr);
     for (uint64_t peer : std::set<uint64_t>(peers_)) RemovePeerLocked(peer);
+    waiting_sessions_.clear();
     lobby_ = 0;
   }
 
@@ -353,15 +382,63 @@ class SteamLink final : public Link {
     std::set<uint64_t> members;
     const int count = api_.SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(matchmaking_, lobby_);
     for (int i = 0; i < count; ++i) members.insert(api_.SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(matchmaking_, lobby_, i));
+    if (!hosting_ && host_ && !members.count(host_)) {  // the host left: the match is over
+      REXLOG_INFO("EWJ online: the host left the Steam lobby");
+      LeaveLobbyLocked();
+      host_ = 0;
+      return;
+    }
     for (uint64_t peer : std::set<uint64_t>(peers_))
       if (!members.count(peer)) RemovePeerLocked(peer);
-    for (uint64_t member : members) AddPeerLocked(member);
+    for (uint64_t member : members) {
+      AddPeerLocked(member);
+      if (waiting_sessions_.erase(member)) AcceptSessionLocked(member);
+    }
+  }
+
+  bool IsMemberLocked(uint64_t id) {
+    if (!lobby_) return false;
+    const int count = api_.SteamAPI_ISteamMatchmaking_GetNumLobbyMembers(matchmaking_, lobby_);
+    for (int i = 0; i < count; ++i)
+      if (api_.SteamAPI_ISteamMatchmaking_GetLobbyMemberByIndex(matchmaking_, lobby_, i) == id) return true;
+    return false;
+  }
+
+  void AcceptSessionLocked(uint64_t id) {
+    SteamNetworkingIdentity identity{};
+    identity.SetSteamID64(id);
+    api_.SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser(messages_, identity);
+  }
+
+  // Lobby calls no longer wanted: whatever lobby they end up in is left when they complete.
+  void AbandonCallsLocked() {
+    if (create_call_) abandoned_.insert(create_call_);
+    if (join_call_) abandoned_.insert(join_call_);
+    create_call_ = join_call_ = 0;
   }
 
   void Dispatch(const CallbackMsg_t& m) {
     SteamAPICallCompleted_t completed{};
     if (As(m, completed)) {
       bool failed = true;
+      if (abandoned_.erase(completed.m_hAsyncCall)) {
+        uint64_t stray = 0;
+        if (completed.m_iCallback == LobbyCreated_t::k_iCallback) {
+          LobbyCreated_t created{};
+          if (api_.SteamAPI_ManualDispatch_GetAPICallResult(pipe_, completed.m_hAsyncCall, &created, sizeof(created),
+                                                            LobbyCreated_t::k_iCallback, &failed) &&
+              !failed && created.m_eResult == k_EResultOK)
+            stray = created.m_ulSteamIDLobby;
+        } else if (completed.m_iCallback == LobbyEnter_t::k_iCallback) {
+          LobbyEnter_t entered{};
+          if (api_.SteamAPI_ManualDispatch_GetAPICallResult(pipe_, completed.m_hAsyncCall, &entered, sizeof(entered),
+                                                            LobbyEnter_t::k_iCallback, &failed) &&
+              !failed && entered.m_EChatRoomEnterResponse == k_EChatRoomEnterResponseSuccess)
+            stray = entered.m_ulSteamIDLobby;
+        }
+        if (stray && stray != lobby_) api_.SteamAPI_ISteamMatchmaking_LeaveLobby(matchmaking_, stray);
+        return;
+      }
       if (create_call_ && completed.m_hAsyncCall == create_call_) {
         create_call_ = 0;
         LobbyCreated_t created{};
@@ -431,11 +508,14 @@ class SteamLink final : public Link {
     }
     SteamNetworkingMessagesSessionRequest_t request{};
     if (As(m, request)) {
+      // Players in the match, friends, and anyone in this lobby; anyone else is left waiting (not refused, which
+      // would break the session of a player whose lobby entry is still on its way) and accepted if they join it.
       const uint64_t id = request.m_identityRemote.GetSteamID64();
-      if (peers_.count(id) || api_.SteamAPI_ISteamFriends_GetFriendRelationship(friends_, id) ==
-                                  k_EFriendRelationshipFriend)
+      if (peers_.count(id) || IsMemberLocked(id) ||
+          api_.SteamAPI_ISteamFriends_GetFriendRelationship(friends_, id) == k_EFriendRelationshipFriend)
         api_.SteamAPI_ISteamNetworkingMessages_AcceptSessionWithUser(messages_, request.m_identityRemote);
-      else api_.SteamAPI_ISteamNetworkingMessages_CloseSessionWithUser(messages_, request.m_identityRemote);
+      else if (waiting_sessions_.size() < 16)
+        waiting_sessions_.insert(id);
       return;
     }
     if (m.m_iCallback == SteamServersDisconnected_t::k_iCallback) {
@@ -468,6 +548,8 @@ class SteamLink final : public Link {
   uint64_t lobby_ = 0, host_ = 0, pending_invite_ = 0;
   SteamAPICall_t create_call_ = 0, join_call_ = 0;
   std::set<uint64_t> peers_;
+  std::set<uint64_t> waiting_sessions_;
+  std::set<SteamAPICall_t> abandoned_;
   std::deque<Event> events_;
 };
 

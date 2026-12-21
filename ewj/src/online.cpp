@@ -185,6 +185,7 @@ struct GameSocket {
 struct Core {
   Mode mode = Mode::kOff;
   std::unique_ptr<net::Link> link;
+  bool prepared = false;  // PrepareOnline ran
   rex::kernel::TitleRuntime* title = nullptr;
   uint64_t self = 0;
   uint32_t self_ip = 0;
@@ -865,26 +866,35 @@ void RecvFrom(PPCContext& ctx, uint8_t* base) {
 
 void ShowGameInviteUI(PPCContext& ctx, uint8_t* base) {
   if (!Active()) return __imp__XamShowGameInviteUI(ctx, base);
+  REXLOG_INFO("EWJ online: Invite Friends: opening the invite window");
   C().link->ShowInvite();
   ctx.r3.u64 = 0;
 }
 void ShowFriendsUI(PPCContext& ctx, uint8_t* base) {
   if (!Active()) return __imp__XamShowFriendsUI(ctx, base);
+  REXLOG_INFO("EWJ online: opening the friends list (the invite window in a lobby)");
   C().link->ShowFriends();
   ctx.r3.u64 = 0;
 }
 
 }  // namespace
 
+void PrepareOnline() {
+  Core& c = C();
+  if (c.prepared) return;
+  c.prepared = true;
+  if (Settings().online.Get() != "steam") return;
+  c.link = net::MakeSteamLink();
+  if (!c.link) REXLOG_WARN("EWJ online: Steam is not available, so the game stays offline");
+}
+
 void StartOnline(rex::kernel::TitleRuntime& title) {
   Core& c = C();
   c.title = &title;
-  if (c.link) return;
+  if (c.pump.joinable()) return;
+  PrepareOnline();
   const std::string mode = Settings().online.Get();
-  if (mode == "steam") {
-    c.link = net::MakeSteamLink();
-    if (!c.link) REXLOG_WARN("EWJ online: Steam is not available, so the game stays offline");
-  } else if (mode == "ip") {
+  if (mode == "ip") {
     c.link = net::MakeUdpLink(uint16_t(Settings().online_port.Get()), Settings().online_address.Get());
   }
   if (!c.link) return;
@@ -895,11 +905,16 @@ void StartOnline(rex::kernel::TitleRuntime& title) {
   c.pump = std::thread(Pump);
 }
 
+void StopOnlinePump() {
+  Core& c = C();
+  c.stop = true;
+  if (c.pump.joinable()) c.pump.join();
+}
+
 void StopOnline() {
   Core& c = C();
   if (!c.link) return;
-  c.stop = true;
-  if (c.pump.joinable()) c.pump.join();
+  StopOnlinePump();
   c.link.reset();
 }
 

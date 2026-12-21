@@ -287,6 +287,12 @@ trg::launcher3::ProjectConfig EarthwormJimHD() {
                                  {"6", "Italiano"},
                                  {"2", "Japanese"}},
                                 true}}},
+      // Button prompts (ewj/src/prompts.cpp): the menus show key caps with the bound keys for keyboard players.
+      ExtraSection{"Keyboard and mouse", nullptr, {},
+                   {ExtraChoice{"Button prompts", "The button pictures in the game's menus. Automatic: your keys "
+                                "after you press a key, Xbox buttons after you use a controller.",
+                                "button_prompts", "auto",
+                                {{"auto", "Automatic"}, {"xbox", "Xbox"}, {"keyboard", "Keyboard"}}}}},
       ExtraSection{"Online",
                    "Play the game's Xbox LIVE co-op with up to three friends. Host from Xbox LIVE in the game's menu "
                    "(Create Match), and your friends join with Quick Match or Custom Match. For co-op on one PC, "

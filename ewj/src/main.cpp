@@ -88,6 +88,14 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     return TitleApp::OnConfigure(settings);
   }
 
+  // The SDK asks for the requirements once the command line and the settings file are read, just before the graphics
+  // module loads: the first moment Steam can start with the player's Online setting and still hook its overlay into
+  // the renderer. (It is asked once earlier, before OnConfigure, when nothing is settled.)
+  rex::AppSysRequirements GetRequirements() const override {
+    if (registry_) ewj::PrepareOnline();
+    return TitleApp::GetRequirements();
+  }
+
   rex::Result<void> OnInit() override {
     if (auto r = TitleApp::OnInit(); !r) return r;
     REXLOG_INFO("EWJ: Earthworm Jim HD {} (ReXGlue {})", EWJ_VERSION, "0.12.0");
@@ -135,7 +143,7 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     ewj::ExportAchievements(title, SettingPath(*registry_, "title.game_root"));  // for the launcher's list
     ewj::StartLocalPlayers(title);
     ewj::StartOnline(title);
-    ewj::StartButtonPrompts(title);
+    ewj::StartButtonPrompts(title, *registry_, SettingPath(*registry_, "title.game_root"));
     return TitleApp::OnTitleLaunch(title);
   }
 
@@ -149,6 +157,14 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
       return;
     }
     TitleApp::OnTitleExit(reason);
+  }
+
+  // The title runs until it exits or shutdown is requested; then it unloads (TitleApp::OnStop), and nothing of ours
+  // may touch its memory after that.
+  void OnRun() override {
+    TitleApp::OnRun();
+    ewj::StopButtonPrompts();
+    ewj::StopOnlinePump();
   }
 
   // After the renderer has closed its shader store: the manifest the launcher checks (shader_prepare.cpp).

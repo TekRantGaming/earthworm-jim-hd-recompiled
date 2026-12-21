@@ -64,6 +64,9 @@ class EwjSettings : public rex::SettingOwner {
   REX_SETTING(std::string, online_name, "", "Your name in online matches (Steam uses your Steam name when it is empty)");
   REX_SETTING(i32, online_port, 27015, "Direct connection: the UDP port a host listens on", rex::Range{1024, 65535});
 
+  // Button prompts (prompts.cpp): auto (the last device used), xbox or keyboard.
+  REX_SETTING(std::string, button_prompts, "auto", "Button prompts: auto (follow the last device used), xbox or keyboard");
+
   // The launcher writes a single draw scale; the SDK has one per axis.
   REX_SETTING(i32, resolution_scale, 0, "Draw scale from 720p for both axes (0 keeps the SDK's)", rex::Range{0, 8});
 };
