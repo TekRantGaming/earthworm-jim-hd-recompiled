@@ -27,6 +27,7 @@
 #include "hotkeys.h"
 #include "imports.h"
 #include "paths.h"
+#include "online.h"
 #include "players.h"
 #include "settings.h"
 #include "shader_prepare.h"
@@ -132,12 +133,14 @@ class EarthwormJimHdApp : public rex::app::TitleApp {
     if (!achievements_) achievements_ = new rex::ScopeGuard(ewj::ListenForAchievements(title.GetAchievementManager()));
     ewj::ExportAchievements(title, SettingPath(*registry_, "title.game_root"));  // for the launcher's list
     ewj::StartLocalPlayers(title);
+    ewj::StartOnline(title);
     return TitleApp::OnTitleLaunch(title);
   }
 
   // After the renderer has closed its shader store: the manifest the launcher checks (shader_prepare.cpp).
   void OnRelease() override {
     TitleApp::OnRelease();
+    ewj::StopOnline();
     ewj::FinishShaderCache();
   }
 

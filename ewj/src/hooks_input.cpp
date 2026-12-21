@@ -138,12 +138,13 @@ void ApplyCameraStick(uint8_t* base, uint32_t state) {
 // Test aid: EWJ_DEV_INPUT="10:start;13:a;18:dpad_down;20:a@1" holds each button for
 // 150 ms at that many seconds after the game first reads the pad, as a
 // connected pad (player 1, or the player after @: 0 to 3), so a test run reaches
-// menus without the player's keyboard or controller. Ignored unless the variable
-// is set.
+// menus without the player's keyboard or controller ("30:dpad_right+2" holds it
+// for 2 seconds). Ignored unless the variable is set.
 struct DevPress {
   double at;
   uint16_t mask;
   uint32_t user;
+  double hold = 0.15;
 };
 const std::vector<DevPress>& DevScript() {
   static const std::vector<DevPress> script = [] {
@@ -170,13 +171,18 @@ const std::vector<DevPress>& DevScript() {
       const size_t colon = item.find(':');
       if (colon == std::string::npos) continue;
       std::string button = item.substr(colon + 1);
+      double hold = 0.15;
+      if (const size_t plus = button.find('+'); plus != std::string::npos) {
+        hold = std::max(0.05, std::atof(button.c_str() + plus + 1));
+        button.resize(plus);
+      }
       uint32_t user = 0;
       if (const size_t at = button.find('@'); at != std::string::npos) {
         user = uint32_t(std::atoi(button.c_str() + at + 1)) & 3;
         button.resize(at);
       }
       for (const auto& n : kNames)
-        if (button == n.name) out.push_back({std::atof(item.substr(0, colon).c_str()), n.mask, user});
+        if (button == n.name) out.push_back({std::atof(item.substr(0, colon).c_str()), n.mask, user, hold});
     }
     return out;
   }();
@@ -198,7 +204,7 @@ uint16_t DevButtons(uint32_t user) {
   const double t = std::chrono::duration<double>(Clock::now() - start).count();
   uint16_t mask = 0;
   for (const auto& p : script)
-    if (p.user == user && t >= p.at && t < p.at + 0.15) mask |= p.mask;
+    if (p.user == user && t >= p.at && t < p.at + p.hold) mask |= p.mask;
   static uint16_t last[4] = {};
   if (mask != last[user & 3]) REXLOG_INFO("EWJ: scripted input {:04X} for player {} at {:.2f}s", mask, user + 1, t);
   last[user & 3] = mask;

@@ -39,6 +39,10 @@ set(EWJ_HOST_SOURCES
     src/dev_window.cpp
     src/imports.cpp
     src/players.cpp
+    src/online.cpp
+    src/net_udp.cpp
+    src/net_steam.cpp
+    src/net_trace.cpp
 )
 add_library(earthworm_jim_hd_common OBJECT ${EWJ_HOST_SOURCES})
 rexglue_setup_host_library(earthworm_jim_hd_common)
@@ -53,6 +57,25 @@ else()
 endif()
 if(WIN32)
   target_link_libraries(earthworm_jim_hd_common PRIVATE comctl32 dwmapi)  # SetWindowSubclass (shader_prepare.cpp); dev_window.cpp
+endif()
+# Online co-op over Steam (src/net_steam.cpp) needs the Steamworks SDK's headers in tools/steamworks (Valve's
+# licence keeps them out of this repository: README, Building). Without them the Steam choice reports that Steam is
+# unavailable and the direct connection still works. steam_api64.dll / libsteam_api.so are loaded at run time only.
+set(EWJ_STEAMWORKS "${CMAKE_CURRENT_SOURCE_DIR}/../tools/steamworks")
+if(EXISTS "${EWJ_STEAMWORKS}/public/steam/steam_api_flat.h")
+  target_include_directories(earthworm_jim_hd_common PRIVATE "${EWJ_STEAMWORKS}/public")
+  target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_HAS_STEAM=1)
+  if(WIN32)
+    set(EWJ_STEAM_LIBRARY "${EWJ_STEAMWORKS}/redistributable_bin/win64/steam_api64.dll")
+  else()
+    set(EWJ_STEAM_LIBRARY "${EWJ_STEAMWORKS}/redistributable_bin/linux64/libsteam_api.so")
+  endif()
+else()
+  message(WARNING "No Steamworks SDK in tools/steamworks: online co-op will offer the direct connection only")
+  target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_HAS_STEAM=0)
+endif()
+if(WIN32)
+  target_link_libraries(earthworm_jim_hd_common PRIVATE ws2_32)  # the direct connection (src/net_udp.cpp)
 endif()
 target_compile_definitions(earthworm_jim_hd_common PRIVATE EWJ_VERSION="${PROJECT_VERSION}"
   EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)  # test aids (EWJ_DEV_INPUT, EWJ_DUMP_IMAGE) in test builds only
@@ -69,6 +92,10 @@ set_target_properties(earthworm_jim_hd PROPERTIES OUTPUT_NAME earthworm_jim_hd_g
 rexglue_setup_target(earthworm_jim_hd)
 target_link_libraries(earthworm_jim_hd PRIVATE earthworm_jim_hd_common)
 target_compile_definitions(earthworm_jim_hd PRIVATE EWJ_VERSION="${PROJECT_VERSION}" EWJ_DEV_AIDS=$<CONFIG:RelWithDebInfo>)
+if(EWJ_STEAM_LIBRARY)
+  add_custom_command(TARGET earthworm_jim_hd POST_BUILD
+    COMMAND ${CMAKE_COMMAND} -E copy_if_different "${EWJ_STEAM_LIBRARY}" "$<TARGET_FILE_DIR:earthworm_jim_hd>")
+endif()
 string(REPLACE "." "," _ewj_commas "${PROJECT_VERSION}")
 if(WIN32)
   set_source_files_properties(src/game.rc PROPERTIES COMPILE_DEFINITIONS "EWJ_VERSION_COMMAS=${_ewj_commas},0")

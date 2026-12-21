@@ -16,14 +16,29 @@
 namespace ewj {
 namespace {
 
-std::vector<std::pair<PPCFunc*, PPCFunc*>>& Overrides() {
-  static std::vector<std::pair<PPCFunc*, PPCFunc*>> list;  // filled by static initialisers
+struct Override {
+  PPCFunc* original;
+  PPCFunc* replacement;
+  PPCFunc** inner;  // a wrapper's: what it calls
+};
+
+std::vector<Override>& Overrides() {
+  static std::vector<Override> list;  // filled by static initialisers
+  return list;
+}
+std::vector<Override>& Wrappers() {
+  static std::vector<Override> list;
   return list;
 }
 
 }  // namespace
 
-void OverrideImport(PPCFunc* original, PPCFunc* replacement) { Overrides().emplace_back(original, replacement); }
+void OverrideImport(PPCFunc* original, PPCFunc* replacement) { Overrides().push_back({original, replacement, nullptr}); }
+
+void WrapImport(PPCFunc* original, PPCFunc* wrapper, PPCFunc** inner) {
+  *inner = original;
+  Wrappers().push_back({original, wrapper, inner});
+}
 
 const rex::ppc::PPCImage& ImageWithOverrides(const rex::ppc::PPCImage& image) {
   static std::vector<PPCFuncMapping> mappings;
@@ -32,9 +47,18 @@ const rex::ppc::PPCImage& ImageWithOverrides(const rex::ppc::PPCImage& image) {
   while (image.func_mappings[count].address != 0) ++count;
   mappings.assign(image.func_mappings, image.func_mappings + count + 1);  // with the closing entry
   // Runs before the logger exists (TitleApp's constructor), so nothing is logged here.
-  for (const auto& [original, replacement] : Overrides())
+  for (const Override& o : Overrides())
     for (PPCFuncMapping& m : mappings)
-      if (m.host == original) m.host = replacement;
+      if (m.host == o.original) m.host = o.replacement;
+  // Wrappers go round whatever answers the import now, the port's override or the SDK's own.
+  for (const Override& w : Wrappers()) {
+    PPCFunc* current = w.original;
+    for (const Override& o : Overrides())
+      if (o.original == w.original) current = o.replacement;
+    *w.inner = current;
+    for (PPCFuncMapping& m : mappings)
+      if (m.host == current) m.host = w.replacement;
+  }
   patched = image;
   patched.func_mappings = mappings.data();
   return patched;

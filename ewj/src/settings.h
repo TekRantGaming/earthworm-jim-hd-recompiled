@@ -58,6 +58,12 @@ class EwjSettings : public rex::SettingOwner {
   REX_SETTING(bool, cheat_high_jump, false, "High jump");
   REX_SETTING(bool, cheat_fast_run, false, "Fast run");
 
+  // Online co-op (online.cpp): off, steam (as Spacewar, app 480) or ip (a direct UDP connection).
+  REX_SETTING(std::string, online, "off", "Online co-op: off, steam or ip");
+  REX_SETTING(std::string, online_address, "", "Direct connection: the host's address to join (name or IP, :port optional)");
+  REX_SETTING(std::string, online_name, "", "Your name in online matches (Steam uses your Steam name when it is empty)");
+  REX_SETTING(i32, online_port, 27015, "Direct connection: the UDP port a host listens on", rex::Range{1024, 65535});
+
   // The launcher writes a single draw scale; the SDK has one per axis.
   REX_SETTING(i32, resolution_scale, 0, "Draw scale from 720p for both axes (0 keeps the SDK's)", rex::Range{0, 8});
 };

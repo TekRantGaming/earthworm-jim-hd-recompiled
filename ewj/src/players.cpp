@@ -44,6 +44,7 @@
 #include <rex/ppc/recompiled_code.h>
 
 #include "imports.h"
+#include "online.h"
 
 REX_EXTERN(__imp__XamUserGetSigninState);
 REX_EXTERN(__imp__XamUserGetSigninInfo);
@@ -79,18 +80,36 @@ void StoreBE64(uint8_t* base, uint32_t addr, uint64_t v) {
   std::memcpy(base + addr, &v, 8);
 }
 
-std::string Name(uint32_t user) { return "Player " + std::to_string(user + 1); }
+std::string Name(uint32_t user) {
+  if (user == 0 && LiveSignedIn()) return OnlineName();
+  return "Player " + std::to_string(user + 1);
+}
 
 constexpr uint32_t kSuccess = 0;
 
 void GetSigninState(PPCContext& ctx, uint8_t* base) {
   const uint32_t user = ctx.r3.u32;
+  if (user == 0 && LiveSignedIn()) {
+    ctx.r3.u64 = 2;  // eXUserSigninState_SignedInToLive
+    return;
+  }
   if (!IsLocalGuest(user)) return __imp__XamUserGetSigninState(ctx, base);
   ctx.r3.u64 = 1;  // eXUserSigninState_SignedInLocally
 }
 
 void GetSigninInfo(PPCContext& ctx, uint8_t* base) {
   const uint32_t user = ctx.r3.u32, info = ctx.r5.u32;
+  if (user == 0 && LiveSignedIn() && info) {
+    __imp__XamUserGetSigninInfo(ctx, base);
+    if (ctx.r3.u32 == kSuccess) {
+      StoreBE64(base, info, OnlineXuid());
+      StoreBE32(base, info + 12, 2);
+      const std::string name = Name(0);
+      std::memset(base + info + 24, 0, 16);
+      std::memcpy(base + info + 24, name.data(), std::min<size_t>(name.size(), 15));
+    }
+    return;
+  }
   if (!IsLocalGuest(user) || !info) return __imp__XamUserGetSigninInfo(ctx, base);
   // X_USER_SIGNIN_INFO: xuid, unk08, signin_state, unk10, unk14, name[16].
   std::memset(base + info, 0, 40);
@@ -103,6 +122,11 @@ void GetSigninInfo(PPCContext& ctx, uint8_t* base) {
 
 void GetXuid(PPCContext& ctx, uint8_t* base) {
   const uint32_t user = ctx.r3.u32, mask = ctx.r4.u32, out = ctx.r5.u32;
+  if (user == 0 && LiveSignedIn() && out) {
+    StoreBE64(base, out, OnlineXuid());
+    ctx.r3.u64 = kSuccess;
+    return;
+  }
   if (!IsLocalGuest(user) || !out) return __imp__XamUserGetXUID(ctx, base);
   if (!(mask & 1)) {  // an online XUID was asked for: a local profile has none
     ctx.r3.u64 = 0x80070525;  // X_E_NO_SUCH_USER
@@ -114,7 +138,8 @@ void GetXuid(PPCContext& ctx, uint8_t* base) {
 
 void GetName(PPCContext& ctx, uint8_t* base) {
   const uint32_t user = ctx.r3.u32, buffer = ctx.r4.u32, length = ctx.r5.u32;
-  if (!IsLocalGuest(user) || !buffer || !length) return __imp__XamUserGetName(ctx, base);
+  if (!(IsLocalGuest(user) || (user == 0 && LiveSignedIn())) || !buffer || !length)
+    return __imp__XamUserGetName(ctx, base);
   const std::string name = Name(user);
   const size_t n = std::min<size_t>(name.size(), std::min<uint32_t>(length, 16) - 1);
   std::memcpy(base + buffer, name.data(), n);
@@ -124,6 +149,11 @@ void GetName(PPCContext& ctx, uint8_t* base) {
 
 void CheckPrivilege(PPCContext& ctx, uint8_t* base) {
   const uint32_t user = ctx.r3.u32, out = ctx.r5.u32;
+  if (((user == 0 || user == 0xFF) && LiveSignedIn()) && out) {
+    StoreBE32(base, out, 1);  // multiplayer, communications and the rest allowed
+    ctx.r3.u64 = kSuccess;
+    return;
+  }
   if (!IsLocalGuest(user) || !out) return __imp__XamUserCheckPrivilege(ctx, base);
   StoreBE32(base, out, 1);
   ctx.r3.u64 = kSuccess;

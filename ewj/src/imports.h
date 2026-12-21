@@ -10,6 +10,10 @@ namespace ewj {
 // sends the game's calls to the port's function, which can still call the SDK's own (`original`).
 void OverrideImport(PPCFunc* original, PPCFunc* replacement);
 
+// A wrapper round an import (test aids that log calls): applied after every override, it calls `*inner`, which is
+// then the override or, with none, the SDK's own function.
+void WrapImport(PPCFunc* original, PPCFunc* wrapper, PPCFunc** inner);
+
 // The generated image with every override applied. Call once, after all OverrideImport calls (static initialisers),
 // and pass the result to TitleApp.
 const rex::ppc::PPCImage& ImageWithOverrides(const rex::ppc::PPCImage& image);
