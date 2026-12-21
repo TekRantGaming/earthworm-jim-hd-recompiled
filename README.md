@@ -261,9 +261,10 @@ The game's multiplayer works for up to four players, in its own menus.
 
 - **On one PC**: connect up to four controllers. Each one is a player and can join the game's Local Lobby.
 - **Online**: pick how in **Settings > Online**, then use the game's **Xbox LIVE** menu. The host picks **Create Match**, and the others join with **Quick Match** or **Custom Match**. Everyone needs this port and their own copy of the game.
-  - **Steam**: Steam must be running. The game shows up in Steam as Spacewar, Valve's free test app, which is how a port without its own Steam page can use Steam's invites. In the lobby, **Invite Friends** opens Steam's invite window (Steam's in-game overlay must be on). Your friends accept the invite, or pick **Join Game** on you in their friends list, while the port is running.
-  - **Direct connection**: on the same network, leave **Host address** empty and Quick Match finds the host. Over the internet, players type the host's IP address in **Host address**, and the host forwards UDP port **27015** (or the **Port** you set) on their router to their PC.
-  - **Your name** is the name the other players see. Left empty, it's your Steam name, or Player.
+  - **Steam**: Steam running and signed in, friends with each other, and the game added to Steam (**Add to Steam** on the launcher's Home screen) and started from there, so Steam's overlay can show the invite window. **Invite Friends** in the lobby opens it. The game shows up in Steam as Spacewar, Valve's free test app.
+  - **Direct connection**: on the same network, Quick Match finds the host by itself. Over the internet, the others type the host's IP address in **Host address**. The host forwards UDP port **27015** on their router to their PC and lets the game through their firewall.
+
+**[The online play guide](docs/online-play.md)** has the steps for hosting and joining, and everything each way needs: Steam's overlay, port forwarding, firewalls and what to do when your internet provider shares your address (CGNAT).
 
 ## Xbox 360 vs PC port
 
